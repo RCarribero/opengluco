@@ -1,5 +1,6 @@
 package com.example.opengluco.wear.ui.settings
 
+import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,6 +41,8 @@ import com.example.opengluco.core.data.UserPreferencesRepository
 import com.example.opengluco.core.data.UserSettings
 import com.example.opengluco.core.model.AlarmSeverity
 import com.example.opengluco.wear.notification.WearAlarmNotificationHelper
+import com.example.opengluco.wear.updater.WearApkInstaller
+import com.example.opengluco.wear.updater.WearUpdatePromptActivity
 import com.example.opengluco.wear.ui.theme.ClinicalArcticCyan
 import com.example.opengluco.wear.ui.theme.ClinicalBackground
 import com.example.opengluco.wear.ui.theme.ClinicalLowCoral
@@ -49,7 +52,9 @@ import com.example.opengluco.wear.ui.theme.ClinicalTextMuted
 import com.example.opengluco.wear.ui.theme.ClinicalTextPrimary
 import com.example.opengluco.wear.ui.theme.ClinicalTextSecondary
 import com.example.opengluco.wear.ui.theme.ClinicalUrgentCrimson
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun WearSettingsScreen(
@@ -66,8 +71,12 @@ fun WearSettingsScreen(
     val alarmRepository = remember { AlarmRepository(context) }
     val alarms by alarmRepository.alarmsFlow.collectAsState(initial = emptyList())
     val activeAlarmCount = alarms.count { it.enabled }
+    var pendingOtaVersion by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        pendingOtaVersion = withContext(Dispatchers.IO) {
+            WearApkInstaller.getPendingUpdateVersion(context)
+        }
         try {
             val nodeClient = com.google.android.gms.wearable.Wearable.getNodeClient(context)
             val messageClient = com.google.android.gms.wearable.Wearable.getMessageClient(context)
@@ -127,6 +136,22 @@ fun WearSettingsScreen(
 
             item {
                 Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            pendingOtaVersion?.let { otaVer ->
+                item {
+                    CompactSettingsRow(
+                        title = "Actualización lista",
+                        value = "v$otaVer",
+                        valueColor = ClinicalMint,
+                        onClick = {
+                            val promptIntent = Intent(context, WearUpdatePromptActivity::class.java).apply {
+                                putExtra(WearUpdatePromptActivity.EXTRA_VERSION_NAME, otaVer)
+                            }
+                            context.startActivity(promptIntent)
+                        }
+                    )
+                }
             }
 
             // 1. PREFERENCIAS CLINICAS (Pills limpias)

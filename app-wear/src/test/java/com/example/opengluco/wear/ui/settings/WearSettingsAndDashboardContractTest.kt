@@ -29,12 +29,12 @@ class WearSettingsAndDashboardContractTest {
         assertEquals(ClinicalMint, getClinicalStatusColor(120.0))
         assertEquals(ClinicalMint, getClinicalStatusColor(180.0))
 
-        // High: 181..250
+        // High: 181..249
         assertEquals(ClinicalHighAmber, getClinicalStatusColor(181.0))
-        assertEquals(ClinicalHighAmber, getClinicalStatusColor(250.0))
+        assertEquals(ClinicalHighAmber, getClinicalStatusColor(249.0))
 
-        // Very high: > 250
-        assertEquals(ClinicalVeryHighOrange, getClinicalStatusColor(251.0))
+        // Very high: >= 250
+        assertEquals(ClinicalVeryHighOrange, getClinicalStatusColor(250.0))
         assertEquals(ClinicalVeryHighOrange, getClinicalStatusColor(350.0))
 
         // Alias parity

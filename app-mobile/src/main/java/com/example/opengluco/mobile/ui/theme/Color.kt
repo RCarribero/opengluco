@@ -177,9 +177,9 @@ val LightColorScheme = lightColorScheme(
 
 fun getClinicalStatusColor(valueInMgDl: Double, low: Int = 70, high: Int = 180, isDark: Boolean = true): Color {
     return when {
-        valueInMgDl <= 55 -> if (isDark) DarkUrgentCrimson else LightUrgentCrimson
+        valueInMgDl <= 55.0 -> if (isDark) DarkUrgentCrimson else LightUrgentCrimson
         valueInMgDl < low -> if (isDark) DarkLowCoral else LightLowCoral
-        valueInMgDl > 250 -> if (isDark) DarkVeryHighOrange else LightVeryHighOrange
+        valueInMgDl >= 250.0 -> if (isDark) DarkVeryHighOrange else LightVeryHighOrange
         valueInMgDl > high -> if (isDark) DarkHighAmber else LightHighAmber
         else -> if (isDark) DarkMint else LightMint
     }
@@ -198,7 +198,7 @@ fun getGlucoseValueColor(
 ): Color {
     val enabledAlarms = alarms.filter { it.enabled }
 
-    // 1. Barreras URGENTES -> Rojo
+    // 1. Barreras URGENTES -> Carmesi (#EF4444)
     val urgentLow = enabledAlarms.filter { it.type == com.example.opengluco.core.model.AlarmType.LOW && it.severity == com.example.opengluco.core.model.AlarmSeverity.URGENT }
         .minByOrNull { it.thresholdMgDl }
     if (urgentLow != null && valueInMgDl <= urgentLow.thresholdMgDl) {
@@ -213,14 +213,14 @@ fun getGlucoseValueColor(
         return colors.urgentCrimson
     }
 
-    // 2. Barreras de ALERTA (Baja -> Rojo, Alta -> Naranja)
+    // 2. Barreras de ALERTA configuradas + niveles clinicos oficiales (5 niveles)
     val alertLow = enabledAlarms.filter { it.type == com.example.opengluco.core.model.AlarmType.LOW && it.severity == com.example.opengluco.core.model.AlarmSeverity.ALERT }
         .minByOrNull { it.thresholdMgDl }
     if (alertLow != null && valueInMgDl <= alertLow.thresholdMgDl) {
         return colors.urgentCrimson
     }
     if (valueInMgDl < low) {
-        return colors.urgentCrimson
+        return colors.lowCoral
     }
 
     val alertHigh = enabledAlarms.filter { it.type == com.example.opengluco.core.model.AlarmType.HIGH && it.severity == com.example.opengluco.core.model.AlarmSeverity.ALERT }
@@ -228,11 +228,14 @@ fun getGlucoseValueColor(
     if (alertHigh != null && valueInMgDl >= alertHigh.thresholdMgDl) {
         return colors.veryHighOrange
     }
-    if (valueInMgDl > high) {
+    if (valueInMgDl >= 250.0) {
         return colors.veryHighOrange
     }
+    if (valueInMgDl > high) {
+        return colors.highAmber
+    }
 
-    // 3. Barreras INFORMATIVAS -> Azul
+    // 3. Barreras INFORMATIVAS dentro del rango objetivo -> Azul
     val infoLow = enabledAlarms.filter { it.type == com.example.opengluco.core.model.AlarmType.LOW && it.severity == com.example.opengluco.core.model.AlarmSeverity.INFORMATIVE }
         .maxByOrNull { it.thresholdMgDl }
     if (infoLow != null && valueInMgDl <= infoLow.thresholdMgDl) {
@@ -245,6 +248,6 @@ fun getGlucoseValueColor(
         return colors.arcticCyan
     }
 
-    // 4. En rango
+    // 4. En rango objetivo -> Menta (#4ADE80)
     return colors.mint
 }

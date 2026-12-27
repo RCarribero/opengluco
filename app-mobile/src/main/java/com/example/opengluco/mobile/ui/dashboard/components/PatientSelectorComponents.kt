@@ -50,13 +50,16 @@ fun PatientHeaderChip(
     patientCount: Int,
     unit: GlucoseUnit,
     onClick: () -> Unit,
+    fallbackName: String? = null,
+    fallbackGlucoseMgDl: Double? = null,
     modifier: Modifier = Modifier
 ) {
     val colors = ClinicalTheme.colors
     val responsive = ClinicalTheme.responsive
-    val displayName = selectedPatient?.fullName ?: "Paciente"
+    val displayName = selectedPatient?.fullName ?: fallbackName?.takeIf { it.isNotBlank() } ?: "Paciente"
     val measurement = selectedPatient?.effectiveMeasurement
-    val statusColor = if (measurement != null) getClinicalStatusColor(measurement.numericValue, isDark = colors.isDark) else colors.mint
+    val effectiveGlucose = measurement?.numericValue?.takeIf { it > 0.0 } ?: fallbackGlucoseMgDl?.takeIf { it > 0.0 }
+    val statusColor = if (effectiveGlucose != null) getClinicalStatusColor(effectiveGlucose, isDark = colors.isDark) else colors.mint
 
     val chipMaxWidth = when {
         responsive.isNarrowPhone -> 150.dp

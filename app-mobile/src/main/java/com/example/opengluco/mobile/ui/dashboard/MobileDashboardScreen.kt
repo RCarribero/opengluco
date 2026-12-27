@@ -1,5 +1,6 @@
 package com.example.opengluco.mobile.ui.dashboard
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -159,6 +160,7 @@ import com.example.opengluco.mobile.ui.dashboard.components.LegalNoticeDialog
 import com.example.opengluco.mobile.ui.dashboard.components.LegalNoticeType
 import com.example.opengluco.mobile.ui.dashboard.components.MobileStatDetailModal
 import com.example.opengluco.mobile.ui.dashboard.components.UnifiedSensorQualitySection
+import com.example.opengluco.mobile.ui.dashboard.components.GlucoseEventDeleteDialog
 import com.example.opengluco.mobile.ui.dashboard.components.GlucoseEventEditorDialog
 import com.example.opengluco.mobile.ui.dashboard.components.GlucoseEventListDialog
 import com.example.opengluco.mobile.ui.dashboard.components.GlucoseEventNotesMenuButton
@@ -218,8 +220,8 @@ fun MobileDashboardScreen(
     var activeLegalNotice by remember { mutableStateOf(LegalNoticeType.NONE) }
     var showReportsScreen by remember { mutableStateOf(false) }
     var showAlarmsManagementDialog by remember { mutableStateOf(false) }
-    var currentSensor by remember { mutableStateOf<com.example.opengluco.core.model.SensorInfo?>(null) }
-    var rawSensorState by remember { mutableStateOf<com.example.opengluco.core.model.SensorInfo?>(null) }
+    var currentSensor by remember { mutableStateOf<com.example.opengluco.core.model.SensorInfo?>(preferencesRepository.getCachedSensorSync(null)) }
+    var rawSensorState by remember { mutableStateOf<com.example.opengluco.core.model.SensorInfo?>(preferencesRepository.getCachedSensorSync(null)) }
     var selectedChartTimeframe by remember { mutableStateOf(DashboardTimeframe.H24) }
     var showTargetRangeDialog by remember { mutableStateOf(false) }
     var showSensorDurationDialog by remember { mutableStateOf(false) }
@@ -230,8 +232,17 @@ fun MobileDashboardScreen(
     var showDiagnosticsDialog by remember { mutableStateOf(false) }
     val settings by preferencesRepository.userSettingsFlow.collectAsState(initial = null)
     val syncPatientId = selectedPatient?.patientId ?: settings?.selectedPatientId.orEmpty()
+    val cachedSensorForPatient = remember(syncPatientId) {
+        preferencesRepository.getCachedSensorSync(syncPatientId.ifBlank { null })
+    }
+    val cachedPatientName = remember(syncPatientId) {
+        preferencesRepository.getCachedPatientNameSync(syncPatientId.ifBlank { null })
+    }
     val periodReadings by remember(syncPatientId) {
         preferencesRepository.getHistoricalReadings(2, syncPatientId)
+    }.collectAsState(initial = emptyList())
+    val qualityReadings14d by remember(syncPatientId) {
+        preferencesRepository.getHistoricalReadings(14, syncPatientId)
     }.collectAsState(initial = emptyList())
     val lastSuccessfulSyncMs by remember(syncPatientId) {
         if (syncPatientId.isBlank()) flowOf(0L) else preferencesRepository.lastSuccessfulSyncFlow(syncPatientId)
@@ -367,6 +378,14 @@ fun MobileDashboardScreen(
         }
         scope.launch {
             selectedPatient = patient
+            preferencesRepository.saveCachedPatientName(patient.patientId, patient.fullName)
+            patient.effectiveSensor?.let { quickSensor ->
+                preferencesRepository.saveCachedSensor(patient.patientId, quickSensor)
+                if (rawSensorState == null) {
+                    rawSensorState = quickSensor
+                    currentSensor = quickSensor.withCustomDuration(settings?.sensorDurationDays?.takeIf { it > 0 })
+                }
+            }
             preferencesRepository.setSelectedPatient(patient.patientId)
             evaluateAndNotify(patient)
             val graphRes = repository.getPatientGraph(patient.patientId)
@@ -376,6 +395,7 @@ fun MobileDashboardScreen(
                     history = graphData
                     val resolved = graphDataObj.resolvedSensor
                     rawSensorState = resolved
+                    preferencesRepository.saveCachedSensor(patient.patientId, resolved)
                     val customDuration = settings?.sensorDurationDays?.takeIf { it > 0 }
                     val effectiveSensor = resolved.withCustomDuration(customDuration)
                     currentSensor = effectiveSensor
@@ -521,17 +541,23 @@ fun MobileDashboardScreen(
         }
     }
 
-    // Lectura local instantanea O(1) de SQLite al iniciar la pantalla (< 1 ms) en Dispatchers.IO
+    // Lectura local instantanea O(1) de SQLite en el primer frame (< 1 ms)
+    val initialLocalReading = remember(syncPatientId) {
+        preferencesRepository.localDatabase.getLatestReading(syncPatientId.ifBlank { null })
+            ?: preferencesRepository.localDatabase.getLatestReading(null)
+    }
     val localLatestReading by produceState<GlucoseMeasurement?>(
-        initialValue = null,
+        initialValue = initialLocalReading,
         syncPatientId
     ) {
         value = withContext(Dispatchers.IO) {
             preferencesRepository.localDatabase.getLatestReading(syncPatientId.ifBlank { null })
+                ?: preferencesRepository.localDatabase.getLatestReading(null)
         }
         preferencesRepository.localDatabase.dbUpdateEvents.collect {
             value = withContext(Dispatchers.IO) {
                 preferencesRepository.localDatabase.getLatestReading(syncPatientId.ifBlank { null })
+                    ?: preferencesRepository.localDatabase.getLatestReading(null)
             }
         }
     }
@@ -604,6 +630,11 @@ fun MobileDashboardScreen(
         value = withContext(Dispatchers.IO) {
             preferencesRepository.getAvailableDays(syncPatientId)
         }
+        preferencesRepository.localDatabase.dbUpdateEvents.collect {
+            value = withContext(Dispatchers.IO) {
+                preferencesRepository.getAvailableDays(syncPatientId)
+            }
+        }
     }
 
     val calculatedNotice: String? = null
@@ -612,25 +643,36 @@ fun MobileDashboardScreen(
         initialValue = null,
         selectedPeriod,
         syncPatientId,
+        targetLow,
+        targetHigh,
         currentMeasurement
     ) {
-        value = withContext(Dispatchers.IO) {
-            val summary = preferencesRepository.getPeriodSummary(selectedPeriod.days, syncPatientId)
+        suspend fun compute() = withContext(Dispatchers.IO) {
+            val summary = preferencesRepository.getPeriodSummary(
+                periodDays = selectedPeriod.days,
+                patientId = syncPatientId,
+                targetLow = targetLow,
+                targetHigh = targetHigh
+            )
             if (summary.totalCount > 0) summary else null
+        }
+        value = compute()
+        preferencesRepository.localDatabase.dbUpdateEvents.collect {
+            value = compute()
         }
     }
 
     val avgVal = periodSummary?.mean ?: (currentMeasurement?.numericValue ?: 0.0)
     val minVal = periodSummary?.min ?: (currentMeasurement?.numericValue ?: 0.0)
     val maxVal = periodSummary?.max ?: (currentMeasurement?.numericValue ?: 0.0)
-    val tirPercent = periodSummary?.inRangePercent?.toInt() ?: if (currentMeasurement != null && currentMeasurement.numericValue in targetLow.toDouble()..targetHigh.toDouble()) 100 else 0
+    val tirPercent = periodSummary?.inRangePercent?.roundToInt() ?: if (currentMeasurement != null && currentMeasurement.numericValue in targetLow.toDouble()..targetHigh.toDouble()) 100 else 0
 
-    val rawSensor = currentSensor ?: selectedPatient?.sensor?.takeIf { it.isValid }
+    val rawSensor = currentSensor ?: selectedPatient?.sensor?.takeIf { it.isValid } ?: cachedSensorForPatient
     val customDuration = settings?.sensorDurationDays?.takeIf { it > 0 }
     val sensor = rawSensor.withCustomDuration(customDuration)
     val sensorState = sensor.lifecycleState()
     val sensorDays = sensor?.getRemainingDays() ?: 0
-    val sensorSerial = sensor?.serialNumber ?: selectedPatient?.sensor?.serialNumber ?: "Sin Sensor"
+    val sensorSerial = sensor?.serialNumber ?: selectedPatient?.sensor?.serialNumber ?: cachedSensorForPatient?.serialNumber ?: "Sin Sensor"
     val sensorModel = sensor?.sensorModelName ?: "FreeStyle Libre"
     val isSensorActive = if (sensor != null) {
         sensorState is SensorLifecycleState.Active
@@ -638,6 +680,14 @@ fun MobileDashboardScreen(
         currentMeasurement != null
     }
     val isStale = (currentMeasurement?.isStale() ?: true) || !isSensorActive
+
+    // Navegacion nativa con boton atras del sistema: Informes -> Ajustes -> Dashboard -> salir
+    BackHandler(enabled = showSettingsScreen && !showReportsScreen) {
+        showSettingsScreen = false
+    }
+    BackHandler(enabled = showReportsScreen) {
+        showReportsScreen = false
+    }
 
     var scrubbedMeasurement by remember { mutableStateOf<GlucoseMeasurement?>(null) }
 
@@ -673,9 +723,10 @@ fun MobileDashboardScreen(
         } else if (showSettingsScreen) {
         MobileSettingsScreen(
             selectedPatient = selectedPatient,
+            fallbackPatientName = cachedPatientName,
             currentMeasurement = currentMeasurement,
             sensor = sensor,
-            readings = combinedHistory,
+            readings = if (qualityReadings14d.isNotEmpty()) qualityReadings14d else combinedHistory,
             isDataStale = isStale,
             lastSuccessfulSyncMs = lastSuccessfulSyncMs,
             configuredAlarms = configuredAlarms,
@@ -759,6 +810,8 @@ fun MobileDashboardScreen(
                                 selectedPatient = selectedPatient,
                                 patientCount = patients.size,
                                 unit = activeUnit,
+                                fallbackName = cachedPatientName,
+                                fallbackGlucoseMgDl = currentMeasurement?.numericValue,
                                 onClick = {
                                     if (patients.isNotEmpty()) {
                                         showPatientSelector = true
@@ -807,7 +860,7 @@ fun MobileDashboardScreen(
                         .padding(padding),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    if (isLoading && selectedPatient == null) {
+                    if (isLoading && selectedPatient == null && currentMeasurement == null && sensor == null) {
                         CircularProgressIndicator(
                             color = colors.mint,
                             modifier = Modifier.align(Alignment.Center)
@@ -1114,6 +1167,9 @@ fun MobileDashboardScreen(
                 minVal = minVal,
                 maxVal = maxVal,
                 tirPercent = tirPercent,
+                unit = activeUnit,
+                targetLow = targetLow,
+                targetHigh = targetHigh,
                 sensorDays = sensorDays,
                 sensorSerial = sensorSerial,
                 sensorModel = sensorModel,
@@ -1464,6 +1520,7 @@ fun MobileDashboardScreen(
 @Composable
 private fun MobileSettingsScreen(
     selectedPatient: ConnectionItem?,
+    fallbackPatientName: String? = null,
     currentMeasurement: GlucoseMeasurement? = null,
     sensor: com.example.opengluco.core.model.SensorInfo?,
     readings: List<GlucoseMeasurement>,
@@ -1551,7 +1608,7 @@ private fun MobileSettingsScreen(
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "${selectedPatient?.fullName ?: "Preferencias Clínicas"} · $shortModel",
+                                text = "${selectedPatient?.fullName ?: fallbackPatientName ?: "Preferencias Clínicas"} · $shortModel",
                                 fontSize = 11.5.sp,
                                 color = colors.textSecondary,
                                 maxLines = 1
@@ -2245,14 +2302,18 @@ fun MobileGlucoseChart(
     val colors = ClinicalTheme.colors
     val haptic = LocalHapticFeedback.current
 
-    val rawValidMeasurements = remember(history) {
-        history.filter { it.numericValue > 0 }.sortedBy { it.getEpochMillis() }
-    }
-
-    val validMeasurements = remember(rawValidMeasurements) {
-        val subsampled = com.example.opengluco.core.model.CgmCurveSmoother.subsampleOneOfThree(rawValidMeasurements)
-        val consolidated = com.example.opengluco.core.model.CgmCurveSmoother.consolidateTemporalBuckets(subsampled)
-        com.example.opengluco.core.model.CgmCurveSmoother.smoothMeasurements(consolidated)
+    // Conservar lecturas reales exactas del sensor deduplicadas por timestamp
+    // (sin alterar valores numericos ni recortar picos/hipoglucemias; el suavizado es puramente visual via Catmull-Rom)
+    val validMeasurements = remember(history) {
+        val byEpoch = LinkedHashMap<Long, GlucoseMeasurement>(history.size)
+        for (i in history.indices) {
+            val item = history[i]
+            if (item.numericValue > 0.0) {
+                val ep = item.getEpochMillis()
+                if (ep > 0L) byEpoch[ep] = item
+            }
+        }
+        byEpoch.values.sortedBy { it.getEpochMillis() }
     }
 
     if (validMeasurements.size < 2) {
@@ -2611,7 +2672,7 @@ fun MobileGlucoseChart(
                             ys[index] = y
                         }
                         splineCache.points = pts
-                        splineCache.splineSegments = com.example.opengluco.core.model.CgmCurveSmoother.computeCatmullRomSpline(xs, ys)
+                        splineCache.splineSegments = com.example.opengluco.core.model.CgmCurveSmoother.computeCatmullRomSpline(xs, ys, tension = 0.25f)
                     }
                     val points = splineCache.points
                     val splineSegments = splineCache.splineSegments
@@ -2804,23 +2865,13 @@ fun MobileGlucoseChart(
         }
 
         pendingDeleteEvent?.let { marker ->
-            val markerTime = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(marker.timestampMs))
-            AlertDialog(
-                onDismissRequest = { pendingDeleteEvent = null },
-                title = { Text("Eliminar esta nota?") },
-                text = { Text("Se eliminará la marca ${marker.type.label.lowercase(Locale.getDefault())} del $markerTime.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        onDeleteEvent(marker)
-                        pendingDeleteEvent = null
-                    }) {
-                        Text("Eliminar", color = colors.lowCoral)
-                    }
+            GlucoseEventDeleteDialog(
+                marker = marker,
+                onConfirm = {
+                    onDeleteEvent(marker)
+                    pendingDeleteEvent = null
                 },
-                dismissButton = {
-                    TextButton(onClick = { pendingDeleteEvent = null }) { Text("Cancelar") }
-                },
-                containerColor = colors.surfaceCard
+                onDismiss = { pendingDeleteEvent = null }
             )
         }
     }
@@ -3398,7 +3449,7 @@ private fun DashboardChartCard(
                             .clip(RoundedCornerShape(50))
                             .background(if (isSelected) colors.surfaceElevated else Color.Transparent)
                             .clickable { onSelectTimeframe(tf) }
-                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -3414,7 +3465,7 @@ private fun DashboardChartCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 GlucoseEventNotesMenuButton(
                     markerCount = eventMarkers.size,
@@ -3453,7 +3504,7 @@ private fun DashboardStatsCard(
         return if (unit == GlucoseUnit.MMOL) {
             String.format(Locale.US, "%.1f", mgdl / 18.0182)
         } else {
-            mgdl.toInt().toString()
+            mgdl.roundToInt().toString()
         }
     }
 
@@ -3517,6 +3568,15 @@ private fun DashboardStatsCard(
                     }
                 }
             }
+        }
+
+        if (selectedPeriod.days > 1 && availableDataDays in 1 until selectedPeriod.days) {
+            val dayWord = if (availableDataDays == 1) "día" else "días"
+            Text(
+                text = "Basado en $availableDataDays de ${selectedPeriod.days} días disponibles ($availableDataDays $dayWord acumulados)",
+                fontSize = 11.sp,
+                color = colors.textMuted
+            )
         }
 
         insufficientDataNotice?.let { notice ->

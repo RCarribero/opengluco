@@ -50,24 +50,28 @@ class WearDashboardViewModel(
         return try {
             val localLatest = preferencesRepository.localDatabase.getLatestReading(null)
             val localHistory = preferencesRepository.localDatabase.getHistoricalReadingsList(1, null)
-            if (localLatest != null || localHistory.isNotEmpty()) {
+            val cachedSensor = preferencesRepository.getCachedSensorSync(null)
+            val cachedName = preferencesRepository.getCachedPatientNameSync(null) ?: "Paciente"
+            if (localLatest != null || localHistory.isNotEmpty() || cachedSensor != null) {
                 val patientId = "principal"
                 val dummyPatient = ConnectionItem(
                     id = patientId,
                     patientId = patientId,
-                    firstName = "Paciente",
+                    firstName = cachedName,
+                    sensor = cachedSensor,
                     glucoseItem = localLatest
                 )
-                val isStale = localLatest == null || localLatest.isStale()
+                val isSensorActive = cachedSensor == null || ((cachedSensor.getRemainingDays() ?: 0) > 0 && cachedSensor.isSensorActive != false)
+                val isStale = localLatest == null || localLatest.isStale() || !isSensorActive
                 val timeText = localLatest?.getDisplayTime() ?: "Ahora"
-                val updatedText = if (isStale) "Desactualizado • $timeText" else timeText
+                val updatedText = if (isStale) "Desactualizado · $timeText" else timeText
 
                 WearDashboardUiState.Success(
                     selectedPatient = dummyPatient,
                     allPatients = listOf(dummyPatient),
                     currentMeasurement = localLatest,
                     graphHistory = localHistory,
-                    sensor = null,
+                    sensor = cachedSensor,
                     unit = GlucoseUnit.MGDL,
                     lowThreshold = 70,
                     highThreshold = 180,
@@ -169,25 +173,30 @@ class WearDashboardViewModel(
                 ?: preferencesRepository.localDatabase.getLatestReading(null)
             val localHistory = preferencesRepository.localDatabase.getHistoricalReadingsList(1, targetPatientId)
                 .ifEmpty { preferencesRepository.localDatabase.getHistoricalReadingsList(1, null) }
+            val customDuration = settings.sensorDurationDays.takeIf { it > 0 }
+            val cachedSensor = preferencesRepository.getCachedSensorSync(targetPatientId).withCustomDuration(customDuration)
+            val cachedName = preferencesRepository.getCachedPatientNameSync(targetPatientId) ?: "Paciente"
 
-            if (localLatest != null || localHistory.isNotEmpty()) {
+            if (localLatest != null || localHistory.isNotEmpty() || cachedSensor != null) {
                 val patientId = targetPatientId ?: "principal"
                 val dummyPatient = ConnectionItem(
                     id = patientId,
                     patientId = patientId,
-                    firstName = "Paciente",
+                    firstName = cachedName,
+                    sensor = cachedSensor,
                     glucoseItem = localLatest
                 )
-                val isStale = localLatest == null || localLatest.isStale()
+                val isSensorActive = cachedSensor == null || ((cachedSensor.getRemainingDays() ?: 0) > 0 && cachedSensor.isSensorActive != false)
+                val isStale = localLatest == null || localLatest.isStale() || !isSensorActive
                 val timeText = localLatest?.getDisplayTime() ?: "Ahora"
-                val updatedText = if (isStale) "Desactualizado • $timeText" else timeText
+                val updatedText = if (isStale) "Desactualizado · $timeText" else timeText
 
                 _uiState.value = WearDashboardUiState.Success(
                     selectedPatient = dummyPatient,
                     allPatients = listOf(dummyPatient),
                     currentMeasurement = localLatest,
                     graphHistory = localHistory,
-                    sensor = null,
+                    sensor = cachedSensor,
                     unit = settings.unit,
                     lowThreshold = settings.lowThreshold,
                     highThreshold = settings.highThreshold,
@@ -326,6 +335,10 @@ class WearDashboardViewModel(
         val rawSensor = if (graphObj != null) graphObj.resolvedSensor else patient.sensor?.takeIf { it.isValid }
         val customDuration = userSettings.sensorDurationDays.takeIf { it > 0 }
         val activeSensor = rawSensor.withCustomDuration(customDuration)
+        preferencesRepository.saveCachedPatientName(patient.patientId, patient.fullName)
+        if (rawSensor != null && rawSensor.isValid) {
+            preferencesRepository.saveCachedSensor(patient.patientId, rawSensor)
+        }
 
         val baseHistory = if (history.isNotEmpty()) {
             history

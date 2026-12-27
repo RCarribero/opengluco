@@ -17,6 +17,7 @@ import com.example.opengluco.core.model.GlucoseEventMarker
 import com.example.opengluco.core.model.GlucoseEventType
 import com.example.opengluco.core.model.GlucoseMeasurement
 import com.example.opengluco.core.model.PeriodSummary
+import com.example.opengluco.core.model.SensorInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -84,6 +85,64 @@ class UserPreferencesRepository(private val context: Context) {
 
     companion object {
         private val legacyMigrationDone = java.util.concurrent.atomic.AtomicBoolean(false)
+        private const val INSTANT_CACHE_PREFS = "opengluco_instant_cache"
+    }
+
+    private fun instantPrefs() = try {
+        context.getSharedPreferences(INSTANT_CACHE_PREFS, Context.MODE_PRIVATE)
+    } catch (_: Exception) {
+        null
+    }
+
+    fun saveCachedSensor(patientId: String?, sensor: SensorInfo?) {
+        val prefs = instantPrefs() ?: return
+        val key = sensorCacheKey(patientId)
+        val editor = prefs.edit()
+        if (sensor != null && sensor.isValid) {
+            val encoded = json.encodeToString(sensor)
+            editor.putString(key, encoded)
+            editor.putString(sensorCacheKey(null), encoded)
+        } else {
+            editor.remove(key)
+        }
+        editor.apply()
+    }
+
+    fun getCachedSensorSync(patientId: String?): SensorInfo? {
+        val prefs = instantPrefs() ?: return null
+        val raw = prefs.getString(sensorCacheKey(patientId), null)
+            ?: prefs.getString(sensorCacheKey(null), null)
+            ?: return null
+        return try {
+            json.decodeFromString<SensorInfo>(raw).takeIf { it.isValid }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun saveCachedPatientName(patientId: String?, fullName: String?) {
+        if (fullName.isNullOrBlank()) return
+        val prefs = instantPrefs() ?: return
+        prefs.edit()
+            .putString(patientNameCacheKey(patientId), fullName)
+            .putString(patientNameCacheKey(null), fullName)
+            .apply()
+    }
+
+    fun getCachedPatientNameSync(patientId: String?): String? {
+        val prefs = instantPrefs() ?: return null
+        return prefs.getString(patientNameCacheKey(patientId), null)
+            ?: prefs.getString(patientNameCacheKey(null), null)
+    }
+
+    private fun sensorCacheKey(patientId: String?): String {
+        val safe = patientId?.takeIf { it.isNotBlank() }?.replace(Regex("[^a-zA-Z0-9_-]"), "_") ?: "default"
+        return "cached_sensor_$safe"
+    }
+
+    private fun patientNameCacheKey(patientId: String?): String {
+        val safe = patientId?.takeIf { it.isNotBlank() }?.replace(Regex("[^a-zA-Z0-9_-]"), "_") ?: "default"
+        return "cached_patient_name_$safe"
     }
 
     init {
@@ -362,6 +421,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun clearSession(clearHistory: Boolean = false) {
         clearDecryptedCache()
+        try { instantPrefs()?.edit()?.clear()?.apply() } catch (_: Exception) {}
         context.dataStore.edit { preferences ->
             preferences.remove(PreferencesKeys.EMAIL)
             preferences.remove(PreferencesKeys.TOKEN)
@@ -402,6 +462,7 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun purgeAllLocalData() = withContext(Dispatchers.IO) {
         clearDecryptedCache()
         clearAllHistoricalData(null)
+        try { instantPrefs()?.edit()?.clear()?.apply() } catch (_: Exception) {}
         try {
             File(context.filesDir, "custom_alarms").deleteRecursively()
             File(context.cacheDir, "exports").deleteRecursively()
@@ -479,8 +540,18 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    fun getPeriodSummary(periodDays: Int, patientId: String? = null): PeriodSummary {
-        return localDatabase.getPeriodSummary(patientId ?: currentLoadedPatientId, periodDays)
+    fun getPeriodSummary(
+        periodDays: Int,
+        patientId: String? = null,
+        targetLow: Int = 70,
+        targetHigh: Int = 180
+    ): PeriodSummary {
+        return localDatabase.getPeriodSummary(
+            patientId = patientId ?: currentLoadedPatientId,
+            periodDays = periodDays,
+            targetLow = targetLow,
+            targetHigh = targetHigh
+        )
     }
 
     fun getTimeBlockSummary(periodDays: Int, patientId: String? = null): List<BlockMetric> {

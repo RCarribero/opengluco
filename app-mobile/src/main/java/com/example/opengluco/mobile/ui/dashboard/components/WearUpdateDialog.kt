@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,7 +50,14 @@ import com.example.opengluco.mobile.updater.ConnectedWatchNode
 import com.example.opengluco.mobile.updater.WearApkUpdateSender
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private data class WatchOtaStatus(
+    val versionName: String,
+    val versionCode: Long,
+    val canInstall: Boolean
+)
 
 @Composable
 fun WearUpdateDialog(
@@ -67,13 +73,70 @@ fun WearUpdateDialog(
     var stageMessage by remember { mutableStateOf("Comprobando reloj conectado y última versión...") }
     var watchNodes by remember { mutableStateOf<List<ConnectedWatchNode>>(emptyList()) }
     var releaseInfo by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var watchOtaStatus by remember { mutableStateOf<WatchOtaStatus?>(null) }
+    var pingFinished by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var watchFeedback by remember { mutableStateOf<String?>(null) }
     var watchNeedsPermission by remember { mutableStateOf(false) }
 
+    DisposableEffect(Unit) {
+        val messageClient = Wearable.getMessageClient(context)
+        val listener = MessageClient.OnMessageReceivedListener { event ->
+            if (event.path == WearApkUpdateSender.PATH_OTA_STATUS) {
+                val payload = String(event.data, Charsets.UTF_8)
+                when {
+                    payload.startsWith("PONG:") -> {
+                        val parts = payload.removePrefix("PONG:").split(":")
+                        if (parts.size >= 3) {
+                            val ver = parts[0]
+                            val code = parts[1].toLongOrNull() ?: 0L
+                            val canInstall = parts[2].equals("true", ignoreCase = true)
+                            watchOtaStatus = WatchOtaStatus(ver, code, canInstall)
+                            watchNeedsPermission = !canInstall
+                            pingFinished = true
+                        }
+                    }
+                    payload.startsWith("READY:") -> {
+                        val ver = payload.substringAfter("READY:")
+                        watchNeedsPermission = false
+                        errorMessage = null
+                        watchFeedback = "OpenGluco v$ver verificado en el reloj. Pulsa Actualizar en el reloj (o abre OpenGluco Wear)."
+                    }
+                    payload.startsWith("NEEDS_PERMISSION:") -> {
+                        val ver = payload.substringAfter("NEEDS_PERMISSION:")
+                        watchNeedsPermission = true
+                        errorMessage = null
+                        watchFeedback = "APK v$ver recibido en el reloj, pero Wear OS requiere conceder el permiso de instalación una sola vez por ADB."
+                    }
+                    payload.startsWith("INSTALLED:") -> {
+                        val ver = payload.substringAfter("INSTALLED:")
+                        watchNeedsPermission = false
+                        errorMessage = null
+                        watchFeedback = "OpenGluco v$ver instalado correctamente en el reloj."
+                    }
+                    payload.startsWith("ERROR:") -> {
+                        errorMessage = payload.substringAfter("ERROR:")
+                    }
+                }
+            }
+        }
+        messageClient.addListener(listener)
+        onDispose { messageClient.removeListener(listener) }
+    }
+
     LaunchedEffect(Unit) {
         val nodes = WearApkUpdateSender.getConnectedWatchNodes(context)
         watchNodes = nodes
+        val targetNode = nodes.firstOrNull()
+        if (targetNode != null) {
+            scope.launch {
+                WearApkUpdateSender.pingWatchNode(context, targetNode.id)
+                delay(2200L)
+                pingFinished = true
+            }
+        } else {
+            pingFinished = true
+        }
         val res = WearApkUpdateSender.fetchLatestWearRelease()
         res.fold(
             onSuccess = { info ->
@@ -89,41 +152,13 @@ fun WearUpdateDialog(
         isLoading = false
     }
 
-    DisposableEffect(Unit) {
-        val messageClient = Wearable.getMessageClient(context)
-        val listener = MessageClient.OnMessageReceivedListener { event ->
-            if (event.path == WearApkUpdateSender.PATH_OTA_STATUS) {
-                val payload = String(event.data, Charsets.UTF_8)
-                when {
-                    payload.startsWith("READY:") -> {
-                        val ver = payload.substringAfter("READY:")
-                        watchNeedsPermission = false
-                        errorMessage = null
-                        watchFeedback = "OpenGluco v$ver verificado en el reloj. Pulsa Actualizar en la pantalla del reloj."
-                    }
-                    payload.startsWith("NEEDS_PERMISSION:") -> {
-                        val ver = payload.substringAfter("NEEDS_PERMISSION:")
-                        watchNeedsPermission = true
-                        errorMessage = null
-                        watchFeedback = "APK v$ver recibido en el reloj, pero Wear OS requiere conceder el permiso de instalación una sola vez por ADB."
-                    }
-                    payload.startsWith("ERROR:") -> {
-                        errorMessage = payload.substringAfter("ERROR:")
-                    }
-                }
-            }
-        }
-        messageClient.addListener(listener)
-        onDispose { messageClient.removeListener(listener) }
-    }
-
     Dialog(
         onDismissRequest = { if (!isTransferring) onDismiss() },
         properties = DialogProperties(dismissOnBackPress = !isTransferring, dismissOnClickOutside = !isTransferring)
     ) {
         Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceSubtle),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = if (colors.isDark) Color(0xFF0A0D13) else colors.background),
             border = BorderStroke(1.dp, colors.hairlineDivider),
             modifier = Modifier
                 .fillMaxWidth()
@@ -137,7 +172,7 @@ fun WearUpdateDialog(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(colors.mint.copy(alpha = 0.16f)),
+                        .background(colors.mint.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -188,19 +223,21 @@ fun WearUpdateDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.surfaceElevated)
-                            .padding(12.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.surfaceSubtle)
+                            .padding(13.dp)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "Reloj detectado",
-                                fontSize = 11.sp,
+                                text = "RELOJ DETECTADO",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
                                 color = colors.textMuted
                             )
                             Text(
                                 text = targetNode?.displayName ?: "Sin reloj Wear OS conectado",
-                                fontSize = 13.5.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (targetNode != null) colors.textPrimary else colors.highAmber
                             )
@@ -211,24 +248,53 @@ fun WearUpdateDialog(
                                     color = colors.textSecondary,
                                     lineHeight = 15.sp
                                 )
+                            } else {
+                                val status = watchOtaStatus
+                                when {
+                                    status != null -> {
+                                        val permText = if (status.canInstall) "OTA listo" else "Falta permiso ADB"
+                                        Text(
+                                            text = "Instalado: v${status.versionName} · $permText",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (status.canInstall) colors.mint else colors.highAmber
+                                        )
+                                    }
+                                    !pingFinished -> {
+                                        Text(
+                                            text = "Comprobando versión instalada en el reloj...",
+                                            fontSize = 11.sp,
+                                            color = colors.textSecondary
+                                        )
+                                    }
+                                    else -> {
+                                        Text(
+                                            text = "Sin respuesta OTA. Si el reloj tiene una versión anterior a v1.4.2, instálala una primera vez por ADB.",
+                                            fontSize = 11.sp,
+                                            color = colors.highAmber,
+                                            lineHeight = 15.sp
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
 
-                    if (watchFeedback != null) {
+                    if (watchFeedback != null || watchNeedsPermission) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    (if (watchNeedsPermission) colors.highAmber else colors.mint).copy(alpha = 0.14f)
+                                    (if (watchNeedsPermission) colors.highAmber else colors.mint).copy(alpha = 0.13f)
                                 )
-                                .padding(10.dp)
+                                .padding(11.dp)
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    text = watchFeedback.orEmpty(),
+                                    text = watchFeedback
+                                        ?: "El reloj requiere conceder el permiso de instalación una sola vez por ADB:",
                                     fontSize = 11.5.sp,
                                     color = if (watchNeedsPermission) colors.highAmber else colors.mint,
                                     lineHeight = 15.sp,
@@ -237,7 +303,7 @@ fun WearUpdateDialog(
                                 if (watchNeedsPermission) {
                                     Text(
                                         text = "adb shell appops set com.example.opengluco REQUEST_INSTALL_PACKAGES allow",
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = colors.textPrimary,
                                         lineHeight = 14.sp
                                     )
@@ -284,7 +350,7 @@ fun WearUpdateDialog(
                             OutlinedButton(
                                 onClick = onDismiss,
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(50),
                                 border = BorderStroke(1.dp, colors.hairlineDivider),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary)
                             ) {
@@ -298,7 +364,6 @@ fun WearUpdateDialog(
                                     isTransferring = true
                                     errorMessage = null
                                     watchFeedback = null
-                                    watchNeedsPermission = false
                                     scope.launch {
                                         val sendRes = WearApkUpdateSender.downloadAndSendToWatch(
                                             context = context,
@@ -311,7 +376,7 @@ fun WearUpdateDialog(
                                         sendRes.fold(
                                             onSuccess = {
                                                 if (watchFeedback == null) {
-                                                    watchFeedback = "APK enviado a ${targetNode.displayName}. Revisa la notificación en el reloj para pulsar Actualizar."
+                                                    watchFeedback = "APK enviado a ${targetNode.displayName}. Revisa la notificación o abre OpenGluco en el reloj para pulsar Actualizar."
                                                 }
                                             },
                                             onFailure = { err ->
@@ -322,7 +387,7 @@ fun WearUpdateDialog(
                                 },
                                 enabled = canSend,
                                 modifier = Modifier.weight(1.2f),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = colors.mint,
                                     contentColor = if (colors.isDark) Color.Black else Color.White

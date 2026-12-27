@@ -320,5 +320,27 @@ class LocalGlucoseDatabaseTest {
         assertEquals(1, list.size)
         assertTrue("Between readings must have cached positive epoch", list[0].getEpochMillis() > 0L)
     }
+
+    @Test
+    fun testGetPeriodSummary_respectsCustomTargetRange() {
+        val readings = listOf(
+            createReading(75.0, 9, 0, 0, "p-custom"),
+            createReading(110.0, 10, 0, 0, "p-custom"),
+            createReading(150.0, 11, 0, 0, "p-custom"),
+            createReading(170.0, 12, 0, 0, "p-custom")
+        )
+        db.insertReadings(readings, "p-custom")
+
+        // Con rango por defecto 70..180: las 4 estan en rango (100%)
+        val defaultSummary = db.getPeriodSummary("p-custom", 7)
+        assertEquals(100.0, defaultSummary.inRangePercent, 0.1)
+
+        // Con rango personalizado 80..150: solo 110 y 150 estan en rango (50%)
+        val customSummary = db.getPeriodSummary("p-custom", 7, targetLow = 80, targetHigh = 150)
+        assertEquals(50.0, customSummary.inRangePercent, 0.1)
+        assertEquals(2, customSummary.inRangeCount)
+        assertEquals(1, customSummary.lowCount)
+        assertEquals(1, customSummary.highCount)
+    }
 }
 

@@ -103,6 +103,22 @@ class DataCoherenceAndThemeTest {
     }
 
     @Test
+    fun testFiveLevelClinicalColors_andBackHandlerPresence() {
+        val dark = com.example.opengluco.mobile.ui.theme.DarkClinicalPalette
+        assertEquals(dark.urgentCrimson, com.example.opengluco.mobile.ui.theme.getGlucoseValueColor(55.0, colors = dark))
+        assertEquals(dark.lowCoral, com.example.opengluco.mobile.ui.theme.getGlucoseValueColor(62.0, colors = dark))
+        assertEquals(dark.mint, com.example.opengluco.mobile.ui.theme.getGlucoseValueColor(118.0, colors = dark))
+        assertEquals(dark.highAmber, com.example.opengluco.mobile.ui.theme.getGlucoseValueColor(210.0, colors = dark))
+        assertEquals(dark.highAmber, com.example.opengluco.mobile.ui.theme.getGlucoseValueColor(249.0, colors = dark))
+        assertEquals(dark.veryHighOrange, com.example.opengluco.mobile.ui.theme.getGlucoseValueColor(250.0, colors = dark))
+
+        val dashboardFile = File("src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt")
+        val content = dashboardFile.readText()
+        assertTrue("MobileDashboardScreen must register BackHandler for Settings", content.contains("BackHandler(enabled = showSettingsScreen"))
+        assertTrue("MobileDashboardScreen must register BackHandler for Reports", content.contains("BackHandler(enabled = showReportsScreen)"))
+    }
+
+    @Test
     fun testDialogsAndPopups_noGenericAiPhrases() {
         val dashboardFile = File("src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt")
         val dashboardContent = dashboardFile.readText()
@@ -144,6 +160,8 @@ class DataCoherenceAndThemeTest {
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/ConfigurationDiagnosticsDialog.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/TargetRangeDialog.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/MobileStatDetailModal.kt"),
+            File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/GlucoseEventNotes.kt"),
+            File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/WearUpdateDialog.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/qr/QrScannerScreen.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/settings/AlarmConfigSection.kt")
         )

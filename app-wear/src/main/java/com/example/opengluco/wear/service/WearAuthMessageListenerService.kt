@@ -1,6 +1,8 @@
 package com.example.opengluco.wear.service
 
+import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.util.Log
 import com.example.opengluco.core.data.AlarmRepository
 import com.example.opengluco.core.data.UserPreferencesRepository
@@ -71,6 +73,23 @@ class WearAuthMessageListenerService : WearableListenerService() {
                     WearAlarmNotificationHelper.dismissAlarm(applicationContext, alarmId)
                 }
             }
+            WearApkInstaller.PATH_OTA_PING -> {
+                val sourceNodeId = messageEvent.sourceNodeId
+                try {
+                    val pkgInfo = applicationContext.packageManager.getPackageInfo(applicationContext.packageName, 0)
+                    val versionName = pkgInfo.versionName ?: "unknown"
+                    val versionCode = pkgInfo.longVersionCode
+                    val canInstall = WearApkInstaller.canRequestPackageInstalls(applicationContext)
+                    val pongPayload = "PONG:$versionName:$versionCode:$canInstall"
+                    Wearable.getMessageClient(applicationContext).sendMessage(
+                        sourceNodeId,
+                        WearApkInstaller.PATH_OTA_STATUS,
+                        pongPayload.toByteArray(Charsets.UTF_8)
+                    )
+                } catch (e: Exception) {
+                    Log.w(TAG, "Error respondiendo ping OTA Wear: ${e.message}")
+                }
+            }
             WearApkInstaller.PATH_OTA_META -> {
                 val rawJson = String(messageEvent.data, Charsets.UTF_8)
                 if (rawJson.isNotBlank()) {
@@ -88,6 +107,15 @@ class WearAuthMessageListenerService : WearableListenerService() {
         val sourceNodeId = channel.nodeId
 
         CoroutineScope(Dispatchers.IO).launch {
+            val powerManager = applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val wakeLock = try {
+                powerManager?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenGluco:WearOtaReceive")?.apply {
+                    acquire(120_000L)
+                }
+            } catch (_: Exception) {
+                null
+            }
+
             try {
                 val inputStream = awaitTask(channelClient.getInputStream(channel))
                 val result = inputStream.use { stream ->
@@ -114,7 +142,7 @@ class WearAuthMessageListenerService : WearableListenerService() {
                             }
                             applicationContext.startActivity(promptIntent)
                         } catch (e: Exception) {
-                            Log.i(TAG, "Prompt de actualizacion disponible en notificacion del reloj: ${e.message}")
+                            Log.i(TAG, "Prompt de actualizacion disponible en notificacion y pantalla principal del reloj: ${e.message}")
                         }
                     }
                     is WearReceiveResult.Error -> {
@@ -135,6 +163,10 @@ class WearAuthMessageListenerService : WearableListenerService() {
                     WearApkInstaller.PATH_OTA_STATUS,
                     "ERROR:${e.message ?: "Fallo de canal"}".toByteArray(Charsets.UTF_8)
                 )
+            } finally {
+                try {
+                    if (wakeLock?.isHeld == true) wakeLock.release()
+                } catch (_: Exception) {}
             }
         }
     }

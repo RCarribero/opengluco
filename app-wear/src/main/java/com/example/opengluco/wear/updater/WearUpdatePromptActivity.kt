@@ -1,6 +1,8 @@
 package com.example.opengluco.wear.updater
 
+import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
@@ -16,9 +18,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,22 +47,43 @@ import com.example.opengluco.wear.ui.theme.ClinicalPillSurface
 import com.example.opengluco.wear.ui.theme.ClinicalTextPrimary
 import com.example.opengluco.wear.ui.theme.ClinicalTextSecondary
 import com.example.opengluco.wear.ui.theme.LibreWearTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class WearUpdatePromptActivity : ComponentActivity() {
 
+    private var versionState by mutableStateOf("")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val versionName = intent.getStringExtra(EXTRA_VERSION_NAME)
+        versionState = intent.getStringExtra(EXTRA_VERSION_NAME)
             ?: WearApkInstaller.getReadyVersionName(applicationContext)
 
         setContent {
             LibreWearTheme {
                 WearUpdatePromptScreen(
-                    versionName = versionName,
+                    versionName = versionState,
+                    onLaunchConfirmIntent = { confirmIntent ->
+                        try {
+                            startActivity(confirmIntent)
+                            true
+                        } catch (e: Exception) {
+                            Log.e("WearUpdatePrompt", "No se pudo lanzar confirmacion del sistema: ${e.message}", e)
+                            false
+                        }
+                    },
                     onClose = { finish() }
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        versionState = intent.getStringExtra(EXTRA_VERSION_NAME)
+            ?: WearApkInstaller.getReadyVersionName(applicationContext)
     }
 
     companion object {
@@ -69,13 +94,24 @@ class WearUpdatePromptActivity : ComponentActivity() {
 @Composable
 private fun WearUpdatePromptScreen(
     versionName: String,
+    onLaunchConfirmIntent: (Intent) -> Boolean,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val scrollState = rememberScalingLazyListState()
     var canInstall by remember { mutableStateOf(WearApkInstaller.canRequestPackageInstalls(context)) }
     var statusText by remember { mutableStateOf<String?>(null) }
     var isInstalling by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        WearApkInstallResultReceiver.registerConfirmationHandler { confirmIntent ->
+            onLaunchConfirmIntent(confirmIntent)
+        }
+        onDispose {
+            WearApkInstallResultReceiver.unregisterConfirmationHandler()
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -154,7 +190,7 @@ private fun WearUpdatePromptScreen(
                     Text(
                         text = statusText.orEmpty(),
                         fontSize = 10.sp,
-                        color = ClinicalLowCoral,
+                        color = if (isInstalling) ClinicalMint else ClinicalLowCoral,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -186,7 +222,7 @@ private fun WearUpdatePromptScreen(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(50))
-                            .background(ClinicalMint)
+                            .background(if (isInstalling) ClinicalMint.copy(alpha = 0.55f) else ClinicalMint)
                             .clickable(enabled = !isInstalling) {
                                 canInstall = WearApkInstaller.canRequestPackageInstalls(context)
                                 if (!canInstall) {
@@ -194,21 +230,26 @@ private fun WearUpdatePromptScreen(
                                     return@clickable
                                 }
                                 isInstalling = true
-                                statusText = null
-                                val apk = WearApkInstaller.getIncomingApkFile(context)
-                                when (val res = WearApkInstaller.commitPackageInstallerSession(context, apk)) {
-                                    is WearInstallOutcome.SessionCommitted -> {
-                                        statusText = "Confirmando con el sistema..."
-                                        isInstalling = false
+                                statusText = "Preparando instalacion..."
+                                scope.launch {
+                                    val res = withContext(Dispatchers.IO) {
+                                        val apk = WearApkInstaller.getIncomingApkFile(context)
+                                        WearApkInstaller.commitPackageInstallerSession(context, apk)
                                     }
-                                    is WearInstallOutcome.NeedsInstallPermission -> {
-                                        canInstall = false
-                                        statusText = "Falta permiso de instalacion."
-                                        isInstalling = false
-                                    }
-                                    is WearInstallOutcome.Error -> {
-                                        statusText = res.message
-                                        isInstalling = false
+                                    when (res) {
+                                        is WearInstallOutcome.SessionCommitted -> {
+                                            statusText = "Confirmando con el sistema..."
+                                            isInstalling = false
+                                        }
+                                        is WearInstallOutcome.NeedsInstallPermission -> {
+                                            canInstall = false
+                                            statusText = "Falta permiso de instalacion."
+                                            isInstalling = false
+                                        }
+                                        is WearInstallOutcome.Error -> {
+                                            statusText = res.message
+                                            isInstalling = false
+                                        }
                                     }
                                 }
                             }
@@ -216,7 +257,11 @@ private fun WearUpdatePromptScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (canInstall) "Actualizar" else "Reintentar",
+                            text = when {
+                                isInstalling -> "Instalando..."
+                                canInstall -> "Actualizar"
+                                else -> "Reintentar"
+                            },
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.Black

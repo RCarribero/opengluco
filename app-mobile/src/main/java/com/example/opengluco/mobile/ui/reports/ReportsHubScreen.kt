@@ -65,6 +65,7 @@ import com.example.opengluco.core.model.ReportTimeBlock
 import com.example.opengluco.core.model.TirCategory
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -277,12 +278,12 @@ fun ReportsHubScreen(
             // 2. Tarjeta Tiempo en Rango (TIR)
 
             item {
-                val veryHighPct = veryHighBucket?.percentage?.toInt() ?: 0
-                val highPct = highBucket?.percentage?.toInt() ?: 0
-                val inRangePct = inRangeBucket?.percentage?.toInt() ?: 0
-                val tightRangePct = tirReport.tightRangePercent.toInt()
-                val lowPct = lowBucket?.percentage?.toInt() ?: 0
-                val veryLowPct = veryLowBucket?.percentage?.toInt() ?: 0
+                val veryHighPct = veryHighBucket?.percentage?.roundToInt() ?: 0
+                val highPct = highBucket?.percentage?.roundToInt() ?: 0
+                val inRangePct = inRangeBucket?.percentage?.roundToInt() ?: 0
+                val tightRangePct = tirReport.tightRangePercent.roundToInt()
+                val lowPct = lowBucket?.percentage?.roundToInt() ?: 0
+                val veryLowPct = veryLowBucket?.percentage?.roundToInt() ?: 0
 
                 Card(
                     shape = RoundedCornerShape(16.dp),

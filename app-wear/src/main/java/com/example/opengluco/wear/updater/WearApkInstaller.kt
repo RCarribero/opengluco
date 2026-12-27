@@ -44,8 +44,11 @@ object WearApkInstaller {
     private const val KEY_READY_VERSION = "ready_version"
     private const val CHANNEL_ID_OTA = "opengluco_wear_ota_channel"
     private const val NOTIFICATION_ID_OTA = 9401
+    private const val NOTIFICATION_ID_CONFIRM = 9402
+    private const val NOTIFICATION_ID_RESULT = 9403
     private const val MAX_APK_BYTES = 120L * 1024L * 1024L
 
+    const val PATH_OTA_PING = "/opengluco_wear_ota_ping"
     const val PATH_OTA_META = "/opengluco_wear_ota_meta"
     const val PATH_OTA_APK = "/opengluco_wear_ota_apk"
     const val PATH_OTA_STATUS = "/opengluco_wear_ota_status"
@@ -67,7 +70,7 @@ object WearApkInstaller {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putString(KEY_META_JSON, rawJson)
-                .apply()
+                .commit()
             meta
         } catch (e: Exception) {
             Log.w(TAG, "Metadatos OTA invalidos: ${e.message}")
@@ -92,6 +95,46 @@ object WearApkInstaller {
             ?: "Nueva"
     }
 
+    fun clearPendingUpdate(context: Context) {
+        try {
+            getIncomingApkFile(context).delete()
+        } catch (_: Exception) {}
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_READY_VERSION)
+            .apply()
+    }
+
+    /**
+     * Devuelve la version pendiente lista para instalar si existe un APK verificado en cache
+     * con versionCode estrictamente mayor que el instalado. Limpia automaticamente APKs ya instalados.
+     */
+    @Suppress("DEPRECATION")
+    fun getPendingUpdateVersion(context: Context): String? {
+        val apkFile = getIncomingApkFile(context)
+        if (!apkFile.exists() || apkFile.length() <= 0L) return null
+        return try {
+            val pm = context.packageManager
+            val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+            val currentInfo = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            if (archiveInfo == null || archiveInfo.packageName != context.packageName) {
+                clearPendingUpdate(context)
+                return null
+            }
+            if (archiveInfo.longVersionCode <= currentInfo.longVersionCode) {
+                clearPendingUpdate(context)
+                return null
+            }
+            if (verifyPackageAndSignature(context, apkFile) != null) {
+                clearPendingUpdate(context)
+                return null
+            }
+            archiveInfo.versionName ?: getReadyVersionName(context)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun canRequestPackageInstalls(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.packageManager.canRequestPackageInstalls()
@@ -101,7 +144,20 @@ object WearApkInstaller {
     }
 
     fun receiveAndVerifyApk(context: Context, inputStream: InputStream): WearReceiveResult {
-        val expectedMeta = getExpectedMetadata(context)
+        var expectedMeta = getExpectedMetadata(context)
+        if (expectedMeta == null) {
+            // Reintento breve por si el canal Bluetooth abrio milisegundos antes que el mensaje PATH_OTA_META
+            for (attempt in 0 until 25) {
+                try {
+                    Thread.sleep(100L)
+                } catch (_: InterruptedException) {
+                    break
+                }
+                expectedMeta = getExpectedMetadata(context)
+                if (expectedMeta != null) break
+            }
+        }
+        val meta = expectedMeta
             ?: return WearReceiveResult.Error("NO_META", "Faltan metadatos SHA-256 antes de recibir el APK.")
 
         val targetFile = getIncomingApkFile(context)
@@ -137,7 +193,7 @@ object WearApkInstaller {
         }
 
         val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
-        if (!actualSha256.equals(expectedMeta.sha256.trim(), ignoreCase = true)) {
+        if (!actualSha256.equals(meta.sha256.trim(), ignoreCase = true)) {
             targetFile.delete()
             return WearReceiveResult.Error("CHECKSUM_MISMATCH", "Error de integridad SHA-256 en el reloj.")
         }
@@ -150,12 +206,12 @@ object WearApkInstaller {
 
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_READY_VERSION, expectedMeta.versionName)
-            .apply()
+            .putString(KEY_READY_VERSION, meta.versionName)
+            .commit()
 
         val canInstall = canRequestPackageInstalls(context)
-        postUpdateReadyNotification(context, expectedMeta.versionName, canInstall)
-        return WearReceiveResult.Ready(targetFile, expectedMeta.versionName, canInstall)
+        postUpdateReadyNotification(context, meta.versionName, canInstall)
+        return WearReceiveResult.Ready(targetFile, meta.versionName, canInstall)
     }
 
     @Suppress("DEPRECATION")
@@ -177,9 +233,11 @@ object WearApkInstaller {
             return WearReceiveResult.Error("DOWNGRADE", "La version recibida es anterior a la instalada.")
         }
 
-        val installedDigests = currentInfo?.signingInfo?.apkContentsSigners
+        val installedSigners = currentInfo?.signingInfo?.let { it.apkContentsSigners ?: it.signingCertificateHistory }
+        val archiveSigners = archiveInfo.signingInfo?.let { it.apkContentsSigners ?: it.signingCertificateHistory }
+        val installedDigests = installedSigners
             ?.map { sha256Hex(it.toByteArray()) }?.toSet().orEmpty()
-        val archiveDigests = archiveInfo.signingInfo?.apkContentsSigners
+        val archiveDigests = archiveSigners
             ?.map { sha256Hex(it.toByteArray()) }?.toSet().orEmpty()
         if (archiveDigests.isEmpty() || (installedDigests.isNotEmpty() && installedDigests.intersect(archiveDigests).isEmpty())) {
             return WearReceiveResult.Error("SIGNATURE_MISMATCH", "La firma del APK no coincide con CN=OpenGluco.")
@@ -205,6 +263,9 @@ object WearApkInstaller {
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
                 setAppPackageName(context.packageName)
                 setSize(apkFile.length())
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                }
             }
             val sessionId = packageInstaller.createSession(params)
             val session = packageInstaller.openSession(sessionId)
@@ -235,8 +296,7 @@ object WearApkInstaller {
         }
     }
 
-    fun postUpdateReadyNotification(context: Context, versionName: String, canInstall: Boolean) {
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+    private fun ensureOtaChannel(manager: NotificationManager) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID_OTA,
@@ -245,6 +305,11 @@ object WearApkInstaller {
             )
             manager.createNotificationChannel(channel)
         }
+    }
+
+    fun postUpdateReadyNotification(context: Context, versionName: String, canInstall: Boolean) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        ensureOtaChannel(manager)
 
         val promptIntent = Intent(context, WearUpdatePromptActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -275,16 +340,35 @@ object WearApkInstaller {
         }
     }
 
+    fun postConfirmInstallNotification(context: Context, confirmIntent: Intent) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        ensureOtaChannel(manager)
+
+        val safeIntent = Intent(confirmIntent).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pendingIntent = PendingIntent.getActivity(context, NOTIFICATION_ID_CONFIRM, safeIntent, piFlags)
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID_OTA)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle("Confirmar instalacion")
+            .setContentText("Pulsa aqui para completar la actualizacion de OpenGluco.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        try {
+            manager.notify(NOTIFICATION_ID_CONFIRM, notification)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Sin permiso POST_NOTIFICATIONS para confirmar instalacion: ${e.message}")
+        }
+    }
+
     fun postInstallResultNotification(context: Context, title: String, message: String) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID_OTA,
-                "Actualizaciones OpenGluco",
-                NotificationManager.IMPORTANCE_DEFAULT
-            )
-            manager.createNotificationChannel(channel)
-        }
+        ensureOtaChannel(manager)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_OTA)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle(title)
@@ -292,7 +376,7 @@ object WearApkInstaller {
             .setAutoCancel(true)
             .build()
         try {
-            manager.notify(NOTIFICATION_ID_OTA + 1, notification)
+            manager.notify(NOTIFICATION_ID_RESULT, notification)
         } catch (_: SecurityException) {}
     }
 

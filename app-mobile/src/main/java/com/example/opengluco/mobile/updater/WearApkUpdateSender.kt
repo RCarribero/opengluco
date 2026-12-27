@@ -8,6 +8,7 @@ import com.example.opengluco.core.model.AppReleaseInfo
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -25,6 +26,7 @@ data class ConnectedWatchNode(
 object WearApkUpdateSender {
 
     private const val TAG = "WearApkUpdateSender"
+    const val PATH_OTA_PING = "/opengluco_wear_ota_ping"
     const val PATH_OTA_META = "/opengluco_wear_ota_meta"
     const val PATH_OTA_APK = "/opengluco_wear_ota_apk"
     const val PATH_OTA_STATUS = "/opengluco_wear_ota_status"
@@ -38,6 +40,22 @@ object WearApkUpdateSender {
         } catch (e: Exception) {
             Log.w(TAG, "No se pudieron consultar nodos Wear OS: ${e.message}")
             emptyList()
+        }
+    }
+
+    suspend fun pingWatchNode(context: Context, nodeId: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            awaitTask(
+                Wearable.getMessageClient(context).sendMessage(
+                    nodeId,
+                    PATH_OTA_PING,
+                    "PING".toByteArray(Charsets.UTF_8)
+                )
+            )
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo consultar estado OTA del reloj: ${e.message}")
+            false
         }
     }
 
@@ -89,7 +107,7 @@ object WearApkUpdateSender {
                 put("sizeBytes", apkFile.length())
             }.toString()
 
-            onStage("Preparando envio a ${targetNode.displayName}...")
+            onStage("Preparando envío a ${targetNode.displayName}...")
             val messageClient = Wearable.getMessageClient(context)
             awaitTask(
                 messageClient.sendMessage(
@@ -98,6 +116,8 @@ object WearApkUpdateSender {
                     metaJson.toByteArray(Charsets.UTF_8)
                 )
             )
+            // Margen breve para asegurar persistencia de metadatos antes de abrir el canal Bluetooth
+            delay(350L)
 
             onStage("Enviando APK a ${targetNode.displayName}...")
             val channelClient = Wearable.getChannelClient(context)
@@ -140,11 +160,11 @@ object WearApkUpdateSender {
     @Suppress("DEPRECATION")
     private fun verifyWearApkSignature(context: Context, apkFile: File): String? {
         if (!apkFile.exists() || apkFile.length() <= 0L) {
-            return "El APK descargado esta vacio."
+            return "El APK descargado está vacío."
         }
         val pm = context.packageManager
         val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-            ?: return "El archivo descargado no es un APK valido."
+            ?: return "El archivo descargado no es un APK válido."
         if (archiveInfo.packageName != context.packageName) {
             return "El identificador del paquete Wear no coincide con OpenGluco."
         }
@@ -153,9 +173,11 @@ object WearApkUpdateSender {
         } catch (_: Exception) {
             null
         }
-        val installedDigests = currentInfo?.signingInfo?.apkContentsSigners
+        val installedSigners = currentInfo?.signingInfo?.let { it.apkContentsSigners ?: it.signingCertificateHistory }
+        val archiveSigners = archiveInfo.signingInfo?.let { it.apkContentsSigners ?: it.signingCertificateHistory }
+        val installedDigests = installedSigners
             ?.map { sha256Hex(it.toByteArray()) }?.toSet().orEmpty()
-        val archiveDigests = archiveInfo.signingInfo?.apkContentsSigners
+        val archiveDigests = archiveSigners
             ?.map { sha256Hex(it.toByteArray()) }?.toSet().orEmpty()
         if (archiveDigests.isEmpty() || (installedDigests.isNotEmpty() && installedDigests.intersect(archiveDigests).isEmpty())) {
             return "La firma del APK de Wear OS no coincide con el certificado oficial instalado."

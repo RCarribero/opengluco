@@ -40,9 +40,9 @@ val GlucoseVeryHigh = ClinicalVeryHighOrange
 
 fun getClinicalStatusColor(valueInMgDl: Double, low: Int = 70, high: Int = 180): Color {
     return when {
-        valueInMgDl <= 55 -> ClinicalUrgentCrimson
+        valueInMgDl <= 55.0 -> ClinicalUrgentCrimson
         valueInMgDl < low -> ClinicalLowCoral
-        valueInMgDl > 250 -> ClinicalVeryHighOrange
+        valueInMgDl >= 250.0 -> ClinicalVeryHighOrange
         valueInMgDl > high -> ClinicalHighAmber
         else -> ClinicalMint
     }

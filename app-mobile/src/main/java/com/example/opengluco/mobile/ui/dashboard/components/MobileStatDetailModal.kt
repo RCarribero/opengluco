@@ -35,7 +35,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.opengluco.core.data.GlucoseUnit
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
+import java.util.Locale
+import kotlin.math.roundToInt
 
 enum class DetailModalType {
     NONE,
@@ -51,6 +54,9 @@ fun MobileStatDetailModal(
     minVal: Double,
     maxVal: Double,
     tirPercent: Int = 100,
+    unit: GlucoseUnit = GlucoseUnit.MGDL,
+    targetLow: Int = 70,
+    targetHigh: Int = 180,
     sensorDays: Int = 0,
     sensorSerial: String = "",
     sensorModel: String = "FreeStyle Libre Sensor",
@@ -118,6 +124,19 @@ fun MobileStatDetailModal(
 
                 when (type) {
                     DetailModalType.GLUCOSE_STATS -> {
+                        fun fmtGlucose(mgdl: Double): String {
+                            if (mgdl <= 0.0) return "--"
+                            return if (unit == GlucoseUnit.MMOL) {
+                                String.format(Locale.US, "%.1f %s", mgdl / 18.0182, unit.label)
+                            } else {
+                                "${mgdl.roundToInt()} ${unit.label}"
+                            }
+                        }
+                        val rangeLabel = if (unit == GlucoseUnit.MMOL) {
+                            String.format(Locale.US, "%.1f - %.1f %s", targetLow / 18.0182, targetHigh / 18.0182, unit.label)
+                        } else {
+                            "$targetLow - $targetHigh ${unit.label}"
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -128,10 +147,10 @@ fun MobileStatDetailModal(
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 StatRow("Tiempo en Rango (TIR):", "$tirPercent %", highlight = true)
-                                StatRow("Promedio Registrado:", "${avgVal.toInt()} mg/dL")
-                                StatRow("Mínimo Registrado:", "${minVal.toInt()} mg/dL")
-                                StatRow("Máximo Registrado:", "${maxVal.toInt()} mg/dL")
-                                StatRow("Rango Clínico Objetivo:", "70 - 180 mg/dL")
+                                StatRow("Promedio Registrado:", fmtGlucose(avgVal))
+                                StatRow("Mínimo Registrado:", fmtGlucose(minVal))
+                                StatRow("Máximo Registrado:", fmtGlucose(maxVal))
+                                StatRow("Rango Clínico Objetivo:", rangeLabel)
                             }
                         }
                     }

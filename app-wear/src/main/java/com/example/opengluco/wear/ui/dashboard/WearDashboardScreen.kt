@@ -1,5 +1,6 @@
 package com.example.opengluco.wear.ui.dashboard
 
+import android.content.Intent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -34,7 +35,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.example.opengluco.wear.updater.WearApkInstaller
+import com.example.opengluco.wear.updater.WearUpdatePromptActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,6 +70,7 @@ import com.example.opengluco.wear.ui.theme.ClinicalTextPrimary
 import com.example.opengluco.wear.ui.theme.ClinicalTextSecondary
 import com.example.opengluco.wear.ui.theme.getClinicalStatusColor
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun WearDashboardScreen(
@@ -75,8 +82,16 @@ fun WearDashboardScreen(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScalingLazyListState()
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
 
     var activeModal by remember { mutableStateOf(DetailModalType.NONE) }
+    var pendingOtaVersion by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        pendingOtaVersion = withContext(Dispatchers.IO) {
+            WearApkInstaller.getPendingUpdateVersion(context)
+        }
+    }
 
     LaunchedEffect(uiState) {
         if (uiState is WearDashboardUiState.NeedsLogin) {
@@ -198,6 +213,34 @@ fun WearDashboardScreen(
                 ) {
                     item {
                         Spacer(modifier = Modifier.height(16.dp))
+                    }
+
+                    // 0. PILDORA DE ACTUALIZACION OTA PENDIENTE (si el movil ya envio un APK verificado)
+                    pendingOtaVersion?.let { otaVer ->
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .padding(horizontal = 18.dp, vertical = 2.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(ClinicalMint)
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        val promptIntent = Intent(context, WearUpdatePromptActivity::class.java).apply {
+                                            putExtra(WearUpdatePromptActivity.EXTRA_VERSION_NAME, otaVer)
+                                        }
+                                        context.startActivity(promptIntent)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Instalar v$otaVer",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Black
+                                )
+                            }
+                        }
                     }
 
                     // 1. HERO LIENZO UNIFICADO: CIFRA PROTAGONISTA + FLECHA + ESTADO
@@ -361,6 +404,7 @@ fun WearDashboardScreen(
                     avgVal = avgVal,
                     minVal = minVal,
                     maxVal = maxVal,
+                    unit = state.unit,
                     sensorDays = state.sensor?.getRemainingDays() ?: 0,
                     sensorSerial = state.sensor?.serialNumber ?: "",
                     sensorModel = state.sensor?.sensorModelName ?: "FreeStyle Libre",
@@ -471,7 +515,7 @@ private fun WearQuickSummaryStrip(
         return if (unit == GlucoseUnit.MMOL) {
             String.format(Locale.US, "%.1f", mgdl / 18.0182)
         } else {
-            mgdl.toInt().toString()
+            mgdl.roundToInt().toString()
         }
     }
 

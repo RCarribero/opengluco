@@ -29,6 +29,7 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Text
+import com.example.opengluco.core.data.GlucoseUnit
 import com.example.opengluco.wear.ui.theme.ClinicalBackground
 import com.example.opengluco.wear.ui.theme.ClinicalMint
 import com.example.opengluco.wear.ui.theme.ClinicalSurfaceBorder
@@ -36,6 +37,8 @@ import com.example.opengluco.wear.ui.theme.ClinicalSurfaceCard
 import com.example.opengluco.wear.ui.theme.ClinicalSurfaceOrb
 import com.example.opengluco.wear.ui.theme.ClinicalTextPrimary
 import com.example.opengluco.wear.ui.theme.ClinicalTextSecondary
+import java.util.Locale
+import kotlin.math.roundToInt
 
 enum class DetailModalType {
     NONE,
@@ -50,6 +53,7 @@ fun WearStatDetailModal(
     avgVal: Double,
     minVal: Double,
     maxVal: Double,
+    unit: GlucoseUnit = GlucoseUnit.MGDL,
     sensorDays: Int,
     sensorSerial: String,
     sensorModel: String = "FreeStyle Libre",
@@ -104,9 +108,17 @@ fun WearStatDetailModal(
                                 .padding(8.dp)
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                StatRow("Promedio:", "${avgVal.toInt()} mg/dL")
-                                StatRow("Mínimo:", "${minVal.toInt()} mg/dL")
-                                StatRow("Máximo:", "${maxVal.toInt()} mg/dL")
+                                fun fmt(mgdl: Double): String {
+                                    if (mgdl <= 0.0) return "--"
+                                    return if (unit == GlucoseUnit.MMOL) {
+                                        String.format(Locale.US, "%.1f %s", mgdl / 18.0182, unit.label)
+                                    } else {
+                                        "${mgdl.roundToInt()} ${unit.label}"
+                                    }
+                                }
+                                StatRow("Promedio:", fmt(avgVal))
+                                StatRow("Mínimo:", fmt(minVal))
+                                StatRow("Máximo:", fmt(maxVal))
                             }
                         }
                     }

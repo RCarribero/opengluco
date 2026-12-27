@@ -474,15 +474,19 @@ class LocalGlucoseDatabase(
 
     /**
      * Resumen clinico de periodo (1d, 7d, 14d, 30d, 90d) mediante agregacion SQL directa de alta velocidad (< 5 ms).
-     * Incorpora el calculo unificado de GRI (Klonoff et al. 2022) sin redondeos intermedios.
+     * Soporta rango objetivo personalizado (targetLow..targetHigh) para TIR del Dashboard e incorpora GRI (Klonoff et al. 2022).
      */
     fun getPeriodSummary(
         patientId: String?,
         periodDays: Int,
-        anchorTimeMs: Long = System.currentTimeMillis()
+        anchorTimeMs: Long = System.currentTimeMillis(),
+        targetLow: Int = 70,
+        targetHigh: Int = 180
     ): PeriodSummary {
         val targetPatientId = patientId?.trim().orEmpty()
         val windowMs = periodDays.toLong() * 24L * 3600L * 1000L
+        val safeLow = targetLow.coerceIn(54, 150).toDouble()
+        val safeHigh = targetHigh.coerceIn((safeLow + 10.0).toInt(), 250).toDouble()
 
         // Determinar anclaje temporal real (reloj del sistema o fallback a maximo si datos historicos viejos)
         val maxAvailableEpoch = getMaxEpoch(targetPatientId)
@@ -503,9 +507,9 @@ class LocalGlucoseDatabase(
                         MIN($COL_VALUE) AS min_value,
                         MAX($COL_VALUE) AS max_value,
                         SUM(CASE WHEN $COL_VALUE < 54.0 THEN 1 ELSE 0 END) AS vlow_count,
-                        SUM(CASE WHEN $COL_VALUE >= 54.0 AND $COL_VALUE < 70.0 THEN 1 ELSE 0 END) AS low_count,
-                        SUM(CASE WHEN $COL_VALUE >= 70.0 AND $COL_VALUE <= 180.0 THEN 1 ELSE 0 END) AS in_range_count,
-                        SUM(CASE WHEN $COL_VALUE > 180.0 AND $COL_VALUE <= 250.0 THEN 1 ELSE 0 END) AS high_count,
+                        SUM(CASE WHEN $COL_VALUE >= 54.0 AND $COL_VALUE < ? THEN 1 ELSE 0 END) AS low_count,
+                        SUM(CASE WHEN $COL_VALUE >= ? AND $COL_VALUE <= ? THEN 1 ELSE 0 END) AS in_range_count,
+                        SUM(CASE WHEN $COL_VALUE > ? AND $COL_VALUE <= 250.0 THEN 1 ELSE 0 END) AS high_count,
                         SUM(CASE WHEN $COL_VALUE > 250.0 THEN 1 ELSE 0 END) AS vhigh_count,
                         SUM(CASE WHEN $COL_VALUE >= 70.0 AND $COL_VALUE <= 140.0 THEN 1 ELSE 0 END) AS tight_count
                     FROM $TABLE_NAME
@@ -519,19 +523,21 @@ class LocalGlucoseDatabase(
                         MIN($COL_VALUE) AS min_value,
                         MAX($COL_VALUE) AS max_value,
                         SUM(CASE WHEN $COL_VALUE < 54.0 THEN 1 ELSE 0 END) AS vlow_count,
-                        SUM(CASE WHEN $COL_VALUE >= 54.0 AND $COL_VALUE < 70.0 THEN 1 ELSE 0 END) AS low_count,
-                        SUM(CASE WHEN $COL_VALUE >= 70.0 AND $COL_VALUE <= 180.0 THEN 1 ELSE 0 END) AS in_range_count,
-                        SUM(CASE WHEN $COL_VALUE > 180.0 AND $COL_VALUE <= 250.0 THEN 1 ELSE 0 END) AS high_count,
+                        SUM(CASE WHEN $COL_VALUE >= 54.0 AND $COL_VALUE < ? THEN 1 ELSE 0 END) AS low_count,
+                        SUM(CASE WHEN $COL_VALUE >= ? AND $COL_VALUE <= ? THEN 1 ELSE 0 END) AS in_range_count,
+                        SUM(CASE WHEN $COL_VALUE > ? AND $COL_VALUE <= 250.0 THEN 1 ELSE 0 END) AS high_count,
                         SUM(CASE WHEN $COL_VALUE > 250.0 THEN 1 ELSE 0 END) AS vhigh_count,
                         SUM(CASE WHEN $COL_VALUE >= 70.0 AND $COL_VALUE <= 140.0 THEN 1 ELSE 0 END) AS tight_count
                     FROM $TABLE_NAME
                     WHERE $COL_EPOCH_MS >= ? AND $COL_EPOCH_MS <= ?
                 """.trimIndent()
             }
+            val lowArg = safeLow.toString()
+            val highArg = safeHigh.toString()
             val args = if (targetPatientId.isNotBlank()) {
-                arrayOf(targetPatientId, cutoff.toString(), (effectiveAnchor + 300_000L).toString())
+                arrayOf(lowArg, lowArg, highArg, highArg, targetPatientId, cutoff.toString(), (effectiveAnchor + 300_000L).toString())
             } else {
-                arrayOf(cutoff.toString(), (effectiveAnchor + 300_000L).toString())
+                arrayOf(lowArg, lowArg, highArg, highArg, cutoff.toString(), (effectiveAnchor + 300_000L).toString())
             }
 
             var cursor: Cursor? = null
@@ -595,8 +601,8 @@ class LocalGlucoseDatabase(
             if (v > max) max = v
             when {
                 v < 54.0 -> vLow++
-                v < 70.0 -> low++
-                v <= 180.0 -> inRange++
+                v < safeLow -> low++
+                v <= safeHigh -> inRange++
                 v <= 250.0 -> high++
                 else -> vHigh++
             }
