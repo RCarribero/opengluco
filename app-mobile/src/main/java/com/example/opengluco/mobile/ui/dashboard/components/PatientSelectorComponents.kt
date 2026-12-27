@@ -69,8 +69,8 @@ fun PatientHeaderChip(
         modifier = modifier
             .widthIn(max = chipMaxWidth)
             .clip(RoundedCornerShape(20.dp))
-            .background(colors.surfaceCard)
-            .border(1.dp, colors.surfaceBorder, RoundedCornerShape(20.dp))
+            .background(colors.surfaceSubtle.copy(alpha = if (colors.isDark) 0.78f else 0.85f))
+            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
@@ -81,10 +81,9 @@ fun PatientHeaderChip(
             // Avatar Iniciales
             Box(
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(22.dp)
                     .clip(CircleShape)
-                    .background(colors.surfaceOrb)
-                    .border(1.dp, statusColor.copy(alpha = 0.6f), CircleShape),
+                    .background(statusColor.copy(alpha = if (colors.isDark) 0.22f else 0.16f)),
                 contentAlignment = Alignment.Center
             ) {
                 val initial = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "P"
@@ -92,7 +91,7 @@ fun PatientHeaderChip(
                     text = initial,
                     fontSize = responsive.clampedSp(11f, maxScale = 1.20f),
                     fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary
+                    color = statusColor
                 )
             }
 

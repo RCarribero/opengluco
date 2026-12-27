@@ -224,8 +224,11 @@ class LocalGlucoseDatabaseTest {
             timestamp = "1/1/2020 10:00:00 AM",
             valueInMgPerDl = 110.0
         )
+        val recentEpochMs = System.currentTimeMillis() - (24L * 60L * 60L * 1000L)
+        val recentTimestamp = java.text.SimpleDateFormat("M/d/yyyy h:mm:ss a", java.util.Locale.US)
+            .format(java.util.Date(recentEpochMs))
         val newReading = GlucoseMeasurement(
-            timestamp = "9/22/2026 10:00:00 AM",
+            timestamp = recentTimestamp,
             valueInMgPerDl = 120.0
         )
 

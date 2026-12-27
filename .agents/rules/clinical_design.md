@@ -43,12 +43,14 @@ Este documento establece las pautas maestras y restricciones obligatorias para e
 
 ## 3. Directrices Wear OS (`app-wear`)
 
-1. **Jerarquia Visual:**
-   - Fila superior: **Esferas Flotantes Duales** (`DualFloatingOrbs`) de `74.dp` (Izquierda: Glucosa con arco clinico; Derecha: Tendencia y velocidad).
-   - Fila inferior: **Sparkline continua** junto al badge compacto de **dias restantes del sensor** (`Sensor: Xd`).
+1. **Jerarquia Visual (Lienzo Unificado Circular OLED):**
+   - Halo ambiental radial superior sobre `#000000` teñido dinamicamente segun el nivel de glucosa actual.
+   - Zona Hero superior: cifra protagonista de glucosa junto a la flecha de tendencia y etiqueta de estado clinico.
+   - Zona media: **Sparkline continua multicolor** con cotas numericas objetivo en el eje Y y pildora compacta de **dias restantes del sensor** (`Sensor: Xd`).
 2. **Interactividad Haptica:**
-   - Toque en la esfera de glucosa: Abre dialogo modal con estadisticas del dia (Promedio, Minimo, Maximo, TIR %).
-   - Toque en la esfera de tendencia: Muestra la velocidad estimada de cambio (ej. `+1.2 mg/dL/min`).
+   - Toque en la cifra de glucosa: Abre dialogo modal con estadisticas del dia (Promedio, Minimo, Maximo).
+   - Toque en la flecha o etiqueta de tendencia: Muestra el detalle de tendencia actual.
+   - Toque en `Sensor: Xd`: Abre el detalle del sensor (dias restantes, S/N, modelo y estado).
 3. **Integracion con el Sistema:**
    - Mantener soporte para Complicaciones (`GlucoseComplicationService`), Mosaicos/Tiles (`GlucoseTileService`) y sincronizacion por Bluetooth / Wearable DataLayer (`/opengluco_auth_sync`).
 

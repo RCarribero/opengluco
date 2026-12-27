@@ -1,5 +1,7 @@
 package com.example.opengluco.mobile.ui.dashboard
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -151,9 +156,8 @@ import com.example.opengluco.core.model.GlucoseEventType
 import com.example.opengluco.mobile.ui.dashboard.components.DetailModalType
 import com.example.opengluco.mobile.ui.dashboard.components.LegalNoticeDialog
 import com.example.opengluco.mobile.ui.dashboard.components.LegalNoticeType
-import com.example.opengluco.mobile.ui.dashboard.components.MobileDualFloatingOrbs
 import com.example.opengluco.mobile.ui.dashboard.components.MobileStatDetailModal
-import com.example.opengluco.mobile.ui.dashboard.components.DataQualityStatusCard
+import com.example.opengluco.mobile.ui.dashboard.components.UnifiedSensorQualitySection
 import com.example.opengluco.mobile.ui.dashboard.components.GlucoseEventEditorDialog
 import com.example.opengluco.mobile.ui.dashboard.components.GlucoseEventListDialog
 import com.example.opengluco.mobile.ui.dashboard.components.GlucoseEventNotesMenuButton
@@ -162,6 +166,7 @@ import com.example.opengluco.mobile.ui.dashboard.components.PatientSelectorModal
 import com.example.opengluco.mobile.ui.reports.ReportsHubScreen
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import com.example.opengluco.mobile.ui.theme.getClinicalStatusColor
+import com.example.opengluco.mobile.ui.theme.getGlucoseValueColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -632,29 +637,53 @@ fun MobileDashboardScreen(
     }
     val isStale = (currentMeasurement?.isStale() ?: true) || !isSensorActive
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    var scrubbedMeasurement by remember { mutableStateOf<GlucoseMeasurement?>(null) }
+
+    val displayedHeroMeasurement = scrubbedMeasurement ?: currentMeasurement
+    val displayedHeroStale = if (scrubbedMeasurement != null) false else isStale
+    val rawAmbientColor = if (!displayedHeroStale && displayedHeroMeasurement != null && displayedHeroMeasurement.numericValue > 0.0) {
+        getGlucoseValueColor(
+            valueInMgDl = displayedHeroMeasurement.numericValue,
+            low = targetLow,
+            high = targetHigh,
+            alarms = configuredAlarms,
+            colors = colors
+        )
+    } else {
+        colors.textMuted
+    }
+    val ambientWashColor by animateColorAsState(
+        targetValue = rawAmbientColor,
+        animationSpec = tween(durationMillis = 320),
+        label = "dashboardAmbientWashColor"
+    )
+    val activeUnit = settings?.unit ?: GlucoseUnit.MGDL
+
+    Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
         if (showReportsScreen) {
             ReportsHubScreen(
                 patient = selectedPatient,
                 historicalReadings = combinedHistory,
-                unit = settings?.unit ?: GlucoseUnit.MGDL,
+                unit = activeUnit,
                 preferencesRepository = preferencesRepository,
                 onBack = { showReportsScreen = false }
             )
         } else if (showSettingsScreen) {
         MobileSettingsScreen(
             selectedPatient = selectedPatient,
+            currentMeasurement = currentMeasurement,
             sensor = sensor,
             readings = combinedHistory,
             isDataStale = isStale,
             lastSuccessfulSyncMs = lastSuccessfulSyncMs,
+            configuredAlarms = configuredAlarms,
             isDarkMode = settings?.isDarkMode ?: false,
             onToggleDarkMode = { isDark ->
                 scope.launch {
                     preferencesRepository.saveDarkMode(isDark)
                 }
             },
-            currentUnit = settings?.unit ?: GlucoseUnit.MGDL,
+            currentUnit = activeUnit,
             onToggleUnit = { unit ->
                 scope.launch {
                     preferencesRepository.setUnit(unit)
@@ -678,7 +707,7 @@ fun MobileDashboardScreen(
                         HealthDataExporter.shareCsv(
                             context,
                             exportList,
-                            settings?.unit ?: GlucoseUnit.MGDL,
+                            activeUnit,
                             selectedPatient?.fullName ?: "Paciente"
                         )
                     }
@@ -710,297 +739,369 @@ fun MobileDashboardScreen(
             onBack = { showSettingsScreen = false }
         )
     } else {
-        Scaffold(
-        containerColor = colors.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    PatientHeaderChip(
-                        selectedPatient = selectedPatient,
-                        patientCount = patients.size,
-                        unit = settings?.unit ?: GlucoseUnit.MGDL,
-                        onClick = {
-                            if (patients.isNotEmpty()) {
-                                showPatientSelector = true
-                            }
-                        }
-                    )
-                },
-                actions = {
-                    // Boton Refrescar
-                    IconButton(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        loadData()
-                    }) {
-                        Icon(
-                            Icons.Default.Refresh,
-                            contentDescription = "Refrescar datos",
-                            tint = colors.mint,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    // Boton Ajustes
-                    IconButton(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showSettingsScreen = true
-                    }) {
-                        Icon(
-                            Icons.Default.Settings,
-                            contentDescription = "Ajustes",
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.background,
-                    titleContentColor = colors.textPrimary,
-                    actionIconContentColor = colors.mint
-                )
+        Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
+            // Sombreado ambiental clinico dinamico en la parte superior del Lienzo Unificado
+            AmbientClinicalWash(
+                washColor = ambientWashColor,
+                isDark = colors.isDark,
+                height = 340.dp
             )
-        }
-    ) { padding ->
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(padding)
-                .background(colors.background),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            if (isLoading && selectedPatient == null) {
-                CircularProgressIndicator(
-                    color = colors.mint,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else if (responsive.isDualColumn) {
-                // Layout 2 Columnas para Tablets, Foldables y Landscape
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = responsive.contentMaxWidth)
-                        .fillMaxWidth()
-                        .padding(horizontal = responsive.horizontalPadding, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(responsive.cardSpacing)
-                ) {
-                    val leftWeight = if (responsive.isLandscape && responsive.heightClass == com.example.opengluco.mobile.ui.theme.WindowHeightClass.COMPACT) 0.36f else if (responsive.widthClass == com.example.opengluco.mobile.ui.theme.WindowWidthClass.EXPANDED) 0.44f else 0.40f
-                    val rightWeight = 1f - leftWeight
 
-                    // Columna Izquierda: Banners de error, Hero Orbs, Tarjeta de Sensor
-                    Column(
-                        modifier = Modifier
-                            .weight(leftWeight)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(responsive.cardSpacing),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        if (clinicalError !is ClinicalErrorType.None) {
-                            DashboardClinicalErrorBanner(
-                                clinicalError = clinicalError,
-                                onReconnect = {
-                                    scope.launch {
-                                        GlucoseMonitorForegroundService.stopService(context)
-                                        com.example.opengluco.mobile.service.GlucoseAlarmWorker.cancel(context)
-                                        preferencesRepository.clearSession(clearHistory = false)
-                                        onLogout()
+            Scaffold(
+                containerColor = Color.Transparent,
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            PatientHeaderChip(
+                                selectedPatient = selectedPatient,
+                                patientCount = patients.size,
+                                unit = activeUnit,
+                                onClick = {
+                                    if (patients.isNotEmpty()) {
+                                        showPatientSelector = true
                                     }
-                                },
-                                onRetry = { loadData(silent = false) }
-                            )
-                        }
-
-                        DashboardHeroSection(
-                            currentMeasurement = currentMeasurement,
-                            unit = settings?.unit ?: GlucoseUnit.MGDL,
-                            targetLow = targetLow,
-                            targetHigh = targetHigh,
-                            configuredAlarms = configuredAlarms,
-                            isSensorActive = isSensorActive,
-                            isStale = isStale
-                        )
-
-                        DashboardSensorCard(
-                            sensorModel = sensorModel,
-                            sensorDays = sensorDays,
-                            isSensorActive = isSensorActive,
-                            sensorSerial = sensorSerial,
-                            sensorState = sensorState,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                activeModal = DetailModalType.SENSOR_INFO
-                            }
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-
-                    // Columna Derecha: Gráfica Continua Bézier, Métricas Estadísticas
-                    Column(
-                        modifier = Modifier
-                            .weight(rightWeight)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(responsive.cardSpacing)
-                    ) {
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        DashboardChartCard(
-                            chartHistory = chartHistory,
-                            eventMarkers = eventMarkers,
-                            selectedChartTimeframe = selectedChartTimeframe,
-                            sensorDays = sensorDays,
-                            targetLow = targetLow,
-                            targetHigh = targetHigh,
-                            configuredAlarms = configuredAlarms,
-                            unit = settings?.unit ?: GlucoseUnit.MGDL,
-                            onCycleTimeframe = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                selectedChartTimeframe = selectedChartTimeframe.next()
-                            },
-                            onSensorClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                activeModal = DetailModalType.SENSOR_INFO
-                            },
-                            onAddEvent = { timestampMs, type, note ->
-                                selectedPatient?.patientId?.let { patientId ->
-                                    scope.launch { preferencesRepository.addGlucoseEventMarker(patientId, timestampMs, type, note) }
                                 }
-                            },
-                            onDeleteEvent = { marker ->
-                                scope.launch { preferencesRepository.removeGlucoseEventMarker(marker.patientId, marker.id) }
-                            }
-                        )
-
-                        DashboardStatsCard(
-                            selectedPeriod = selectedPeriod,
-                            availableDataDays = availableDataDays,
-                            insufficientDataNotice = calculatedNotice,
-                            tirPercent = tirPercent,
-                            avgVal = avgVal,
-                            minVal = minVal,
-                            maxVal = maxVal,
-                            onSelectPeriod = { period ->
+                            )
+                        },
+                        actions = {
+                            // Boton Refrescar
+                            IconButton(onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                selectedPeriod = period
+                                loadData()
+                            }) {
+                                Icon(
+                                    Icons.Default.Refresh,
+                                    contentDescription = "Refrescar datos",
+                                    tint = colors.mint,
+                                    modifier = Modifier.size(22.dp)
+                                )
                             }
-                        )
 
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
+                            // Boton Ajustes
+                            IconButton(onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showSettingsScreen = true
+                            }) {
+                                Icon(
+                                    Icons.Default.Settings,
+                                    contentDescription = "Ajustes",
+                                    tint = colors.textPrimary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            titleContentColor = colors.textPrimary,
+                            actionIconContentColor = colors.mint
+                        )
+                    )
                 }
-            } else {
-                // Layout Columna Única (Móviles Portrait y Ultra-compactos)
-                LazyColumn(
-                    modifier = Modifier
-                        .widthIn(max = responsive.contentMaxWidth)
-                        .fillMaxWidth()
-                        .padding(horizontal = responsive.horizontalPadding),
-                    verticalArrangement = Arrangement.spacedBy(responsive.cardSpacing)
+            ) { padding ->
+                Box(
+                    modifier = modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.TopCenter
                 ) {
-                    item(key = "top_spacer") {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
-
-                    if (clinicalError !is ClinicalErrorType.None) {
-                        item(key = "clinical_error_banner") {
-                            DashboardClinicalErrorBanner(
-                                clinicalError = clinicalError,
-                                onReconnect = {
-                                    scope.launch {
-                                        GlucoseMonitorForegroundService.stopService(context)
-                                        com.example.opengluco.mobile.service.GlucoseAlarmWorker.cancel(context)
-                                        preferencesRepository.clearSession(clearHistory = false)
-                                        onLogout()
-                                    }
-                                },
-                                onRetry = { loadData(silent = false) }
-                            )
-                        }
-                    }
-
-                    // 1. HERO SECTION: DUAL FLOATING ORBS (GLUCOSA & TENDENCIA)
-                    item(key = "hero_dual_orbs") {
-                        DashboardHeroSection(
-                            currentMeasurement = currentMeasurement,
-                            unit = settings?.unit ?: GlucoseUnit.MGDL,
-                            targetLow = targetLow,
-                            targetHigh = targetHigh,
-                            configuredAlarms = configuredAlarms,
-                            isSensorActive = isSensorActive,
-                            isStale = isStale
+                    if (isLoading && selectedPatient == null) {
+                        CircularProgressIndicator(
+                            color = colors.mint,
+                            modifier = Modifier.align(Alignment.Center)
                         )
-                    }
+                    } else if (responsive.isDualColumn) {
+                        // Layout 2 Columnas para Tablets, Foldables y Landscape
+                        Row(
+                            modifier = Modifier
+                                .widthIn(max = responsive.contentMaxWidth)
+                                .fillMaxWidth()
+                                .padding(horizontal = responsive.horizontalPadding, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(responsive.cardSpacing)
+                        ) {
+                            val leftWeight = if (responsive.isLandscape && responsive.heightClass == com.example.opengluco.mobile.ui.theme.WindowHeightClass.COMPACT) 0.36f else if (responsive.widthClass == com.example.opengluco.mobile.ui.theme.WindowWidthClass.EXPANDED) 0.42f else 0.38f
+                            val rightWeight = 1f - leftWeight
 
-                    // 2. GRÁFICA CONTINUA DE BÉZIER CON SENSOR COMPACTO Y SCRUBBING TÁCTIL
-                    item(key = "chart_card") {
-                        DashboardChartCard(
-                            chartHistory = chartHistory,
-                            eventMarkers = eventMarkers,
-                            selectedChartTimeframe = selectedChartTimeframe,
-                            sensorDays = sensorDays,
-                            targetLow = targetLow,
-                            targetHigh = targetHigh,
-                            configuredAlarms = configuredAlarms,
-                            unit = settings?.unit ?: GlucoseUnit.MGDL,
-                            onCycleTimeframe = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                selectedChartTimeframe = selectedChartTimeframe.next()
-                            },
-                            onSensorClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                activeModal = DetailModalType.SENSOR_INFO
-                            },
-                            onAddEvent = { timestampMs, type, note ->
-                                selectedPatient?.patientId?.let { patientId ->
-                                    scope.launch { preferencesRepository.addGlucoseEventMarker(patientId, timestampMs, type, note) }
+                            // Columna Izquierda: Banners de error, Hero Lienzo Unificado, Pie de Sensor
+                            Column(
+                                modifier = Modifier
+                                    .weight(leftWeight)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(responsive.cardSpacing)
+                            ) {
+                                Spacer(modifier = Modifier.height(2.dp))
+
+                                if (clinicalError !is ClinicalErrorType.None) {
+                                    DashboardClinicalErrorBanner(
+                                        clinicalError = clinicalError,
+                                        onReconnect = {
+                                            scope.launch {
+                                                GlucoseMonitorForegroundService.stopService(context)
+                                                com.example.opengluco.mobile.service.GlucoseAlarmWorker.cancel(context)
+                                                preferencesRepository.clearSession(clearHistory = false)
+                                                onLogout()
+                                            }
+                                        },
+                                        onRetry = { loadData(silent = false) }
+                                    )
                                 }
-                            },
-                            onDeleteEvent = { marker ->
-                                scope.launch { preferencesRepository.removeGlucoseEventMarker(marker.patientId, marker.id) }
-                            }
-                        )
-                    }
 
-                    // 3. SECCIÓN DE ESTADÍSTICAS
-                    item(key = "stats_card") {
-                        DashboardStatsCard(
-                            selectedPeriod = selectedPeriod,
-                            availableDataDays = availableDataDays,
-                            insufficientDataNotice = calculatedNotice,
-                            tirPercent = tirPercent,
-                            avgVal = avgVal,
-                            minVal = minVal,
-                            maxVal = maxVal,
-                            onSelectPeriod = { period ->
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                selectedPeriod = period
-                            }
-                        )
-                    }
+                                DashboardHeroSection(
+                                    currentMeasurement = currentMeasurement,
+                                    scrubbedMeasurement = scrubbedMeasurement,
+                                    unit = activeUnit,
+                                    targetLow = targetLow,
+                                    targetHigh = targetHigh,
+                                    configuredAlarms = configuredAlarms,
+                                    sensorModel = sensorModel,
+                                    sensorDays = sensorDays,
+                                    isSensorActive = isSensorActive,
+                                    isStale = isStale,
+                                    onSensorClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        activeModal = DetailModalType.SENSOR_INFO
+                                    }
+                                )
 
-                    // 4. TARJETA DEDICADA DE INFORMACIÓN DEL SENSOR
-                    item(key = "sensor_card") {
-                        DashboardSensorCard(
-                            sensorModel = sensorModel,
-                            sensorDays = sensorDays,
-                            isSensorActive = isSensorActive,
-                            sensorSerial = sensorSerial,
-                            sensorState = sensorState,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                activeModal = DetailModalType.SENSOR_INFO
-                            }
-                        )
-                    }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(colors.hairlineDivider)
+                                )
 
-                    item(key = "bottom_spacer") {
-                        Spacer(modifier = Modifier.height(32.dp))
+                                DashboardSensorCard(
+                                    sensorModel = sensorModel,
+                                    sensorDays = sensorDays,
+                                    totalWearDays = sensor?.totalLifetimeDays ?: 14,
+                                    isSensorActive = isSensorActive,
+                                    sensorSerial = sensorSerial,
+                                    sensorState = sensorState,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        activeModal = DetailModalType.SENSOR_INFO
+                                    }
+                                )
+
+                                Spacer(modifier = Modifier.height(24.dp))
+                            }
+
+                            // Columna Derecha: Grafica Continua con Eje Y, Metricas Estadisticas
+                            Column(
+                                modifier = Modifier
+                                    .weight(rightWeight)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(responsive.cardSpacing)
+                            ) {
+                                Spacer(modifier = Modifier.height(2.dp))
+
+                                DashboardChartCard(
+                                    chartHistory = chartHistory,
+                                    eventMarkers = eventMarkers,
+                                    selectedChartTimeframe = selectedChartTimeframe,
+                                    targetLow = targetLow,
+                                    targetHigh = targetHigh,
+                                    configuredAlarms = configuredAlarms,
+                                    unit = activeUnit,
+                                    onSelectTimeframe = { tf ->
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        selectedChartTimeframe = tf
+                                        scrubbedMeasurement = null
+                                    },
+                                    onScrubChanged = { scrubbedMeasurement = it },
+                                    onAddEvent = { timestampMs, type, note ->
+                                        selectedPatient?.patientId?.let { patientId ->
+                                            scope.launch { preferencesRepository.addGlucoseEventMarker(patientId, timestampMs, type, note) }
+                                        }
+                                    },
+                                    onDeleteEvent = { marker ->
+                                        scope.launch { preferencesRepository.removeGlucoseEventMarker(marker.patientId, marker.id) }
+                                    }
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(colors.hairlineDivider)
+                                )
+
+                                DashboardStatsCard(
+                                    selectedPeriod = selectedPeriod,
+                                    availableDataDays = availableDataDays,
+                                    insufficientDataNotice = calculatedNotice,
+                                    tirPercent = tirPercent,
+                                    avgVal = avgVal,
+                                    minVal = minVal,
+                                    maxVal = maxVal,
+                                    unit = activeUnit,
+                                    onSelectPeriod = { period ->
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        selectedPeriod = period
+                                    }
+                                )
+
+                                Spacer(modifier = Modifier.height(24.dp))
+                            }
+                        }
+                    } else {
+                        // Layout Columna Unica: Lienzo Unificado
+                        LazyColumn(
+                            modifier = Modifier
+                                .widthIn(max = responsive.contentMaxWidth)
+                                .fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
+                        ) {
+                            if (clinicalError !is ClinicalErrorType.None) {
+                                item(key = "clinical_error_banner") {
+                                    Box(modifier = Modifier.padding(horizontal = responsive.horizontalPadding)) {
+                                        DashboardClinicalErrorBanner(
+                                            clinicalError = clinicalError,
+                                            onReconnect = {
+                                                scope.launch {
+                                                    GlucoseMonitorForegroundService.stopService(context)
+                                                    com.example.opengluco.mobile.service.GlucoseAlarmWorker.cancel(context)
+                                                    preferencesRepository.clearSession(clearHistory = false)
+                                                    onLogout()
+                                                }
+                                            },
+                                            onRetry = { loadData(silent = false) }
+                                        )
+                                    }
+                                }
+                            }
+
+                            // 1. LIENZO UNIFICADO: HERO + GRAFICA CONTINUA CON EJE Y NUMERICO
+                            item(key = "unified_hero_chart") {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(modifier = Modifier.padding(horizontal = responsive.horizontalPadding)) {
+                                        DashboardHeroSection(
+                                            currentMeasurement = currentMeasurement,
+                                            scrubbedMeasurement = scrubbedMeasurement,
+                                            unit = activeUnit,
+                                            targetLow = targetLow,
+                                            targetHigh = targetHigh,
+                                            configuredAlarms = configuredAlarms,
+                                            sensorModel = sensorModel,
+                                            sensorDays = sensorDays,
+                                            isSensorActive = isSensorActive,
+                                            isStale = isStale,
+                                            onSensorClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                activeModal = DetailModalType.SENSOR_INFO
+                                            }
+                                        )
+                                    }
+
+                                    DashboardChartCard(
+                                        chartHistory = chartHistory,
+                                        eventMarkers = eventMarkers,
+                                        selectedChartTimeframe = selectedChartTimeframe,
+                                        targetLow = targetLow,
+                                        targetHigh = targetHigh,
+                                        configuredAlarms = configuredAlarms,
+                                        unit = activeUnit,
+                                        horizontalPadding = responsive.horizontalPadding,
+                                        onSelectTimeframe = { tf ->
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            selectedChartTimeframe = tf
+                                            scrubbedMeasurement = null
+                                        },
+                                        onScrubChanged = { scrubbedMeasurement = it },
+                                        onAddEvent = { timestampMs, type, note ->
+                                            selectedPatient?.patientId?.let { patientId ->
+                                                scope.launch { preferencesRepository.addGlucoseEventMarker(patientId, timestampMs, type, note) }
+                                            }
+                                        },
+                                        onDeleteEvent = { marker ->
+                                            scope.launch { preferencesRepository.removeGlucoseEventMarker(marker.patientId, marker.id) }
+                                        }
+                                    )
+                                }
+                            }
+
+                            item(key = "divider_stats") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = responsive.horizontalPadding)
+                                        .height(1.dp)
+                                        .background(colors.hairlineDivider)
+                                )
+                            }
+
+                            // 2. SECCION DE ESTADISTICAS MINIMALISTA
+                            item(key = "stats_card") {
+                                Box(modifier = Modifier.padding(horizontal = responsive.horizontalPadding)) {
+                                    DashboardStatsCard(
+                                        selectedPeriod = selectedPeriod,
+                                        availableDataDays = availableDataDays,
+                                        insufficientDataNotice = calculatedNotice,
+                                        tirPercent = tirPercent,
+                                        avgVal = avgVal,
+                                        minVal = minVal,
+                                        maxVal = maxVal,
+                                        unit = activeUnit,
+                                        onSelectPeriod = { period ->
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            selectedPeriod = period
+                                        }
+                                    )
+                                }
+                            }
+
+                            item(key = "divider_sensor") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = responsive.horizontalPadding)
+                                        .height(1.dp)
+                                        .background(colors.hairlineDivider)
+                                )
+                            }
+
+                            // 3. PIE COMPACTO DE INFORMACION DEL SENSOR
+                            item(key = "sensor_card") {
+                                Box(modifier = Modifier.padding(horizontal = responsive.horizontalPadding)) {
+                                    DashboardSensorCard(
+                                        sensorModel = sensorModel,
+                                        sensorDays = sensorDays,
+                                        totalWearDays = sensor?.totalLifetimeDays ?: 14,
+                                        isSensorActive = isSensorActive,
+                                        sensorSerial = sensorSerial,
+                                        sensorState = sensorState,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            activeModal = DetailModalType.SENSOR_INFO
+                                        }
+                                    )
+                                }
+                            }
+
+                            item(key = "dashboard_legal_footer") {
+                                Text(
+                                    text = "Visualizador secundario pasivo. No es un dispositivo médico ni sustituye al lector oficial ni a la consulta profesional.",
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp,
+                                    color = colors.textMuted,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = responsive.horizontalPadding + 8.dp, vertical = 4.dp)
+                                )
+                            }
+
+                            item(key = "bottom_spacer") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                            }
+                        }
                     }
                 }
             }
         }
     }
-}
 
         // Modal de Estadísticas Detalladas
         if (activeModal != DetailModalType.NONE) {
@@ -1353,10 +1454,12 @@ fun MobileDashboardScreen(
 @Composable
 private fun MobileSettingsScreen(
     selectedPatient: ConnectionItem?,
+    currentMeasurement: GlucoseMeasurement? = null,
     sensor: com.example.opengluco.core.model.SensorInfo?,
     readings: List<GlucoseMeasurement>,
     isDataStale: Boolean,
     lastSuccessfulSyncMs: Long,
+    configuredAlarms: List<GlucoseAlarm> = emptyList(),
     isDarkMode: Boolean,
     onToggleDarkMode: (Boolean) -> Unit,
     currentUnit: GlucoseUnit,
@@ -1381,346 +1484,339 @@ private fun MobileSettingsScreen(
     val context = LocalContext.current
     var activeLegalNotice by remember { mutableStateOf(LegalNoticeType.NONE) }
 
-    Scaffold(
-        containerColor = colors.background,
-        topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver al dashboard",
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                },
-                title = {
-                    Column {
-                        Text(
-                            text = "Ajustes",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = selectedPatient?.fullName ?: "Preferencias Clínicas",
-                            fontSize = 12.sp,
-                            color = colors.textSecondary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.surfaceOrb,
-                    titleContentColor = colors.textPrimary,
-                    navigationIconContentColor = colors.textPrimary
+    val liveValue = currentMeasurement?.numericValue ?: 0.0
+    val liveStatusColor = if (!isDataStale && liveValue > 0.0) {
+        getGlucoseValueColor(liveValue, targetLow, targetHigh, configuredAlarms, colors)
+    } else {
+        colors.textMuted
+    }
+    val washColor by animateColorAsState(
+        targetValue = liveStatusColor,
+        animationSpec = tween(durationMillis = 320),
+        label = "settingsAmbientWashColor"
+    )
+    val liveBadgeText = if (currentMeasurement != null && liveValue > 0.0) {
+        "${currentMeasurement.getFormattedValue(currentUnit == GlucoseUnit.MMOL)} ${currentMeasurement.trendSymbol}"
+    } else {
+        "--"
+    }
+    val shortModel = (sensor?.sensorModelName ?: "FreeStyle Libre").replace("FreeStyle ", "")
+
+    Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
+        AmbientClinicalWash(
+            washColor = washColor,
+            isDark = colors.isDark,
+            height = 220.dp
+        )
+
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    navigationIcon = {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 10.dp)
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(colors.surfaceElevated.copy(alpha = if (colors.isDark) 0.85f else 0.92f))
+                                .clickable(onClick = onBack),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Volver al dashboard",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    },
+                    title = {
+                        Column(modifier = Modifier.padding(start = 6.dp)) {
+                            Text(
+                                text = "Ajustes",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "${selectedPatient?.fullName ?: "Preferencias Clínicas"} · $shortModel",
+                                fontSize = 11.5.sp,
+                                color = colors.textSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    },
+                    actions = {
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 14.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(liveStatusColor.copy(alpha = if (colors.isDark) 0.20f else 0.14f))
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = liveBadgeText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = liveStatusColor
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = colors.textPrimary,
+                        navigationIconContentColor = colors.textPrimary
+                    )
                 )
-            )
-        }
-    ) { padding ->
-        val responsive = ClinicalTheme.responsive
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .background(colors.background),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Column(
+            }
+        ) { padding ->
+            val responsive = ClinicalTheme.responsive
+            Box(
                 modifier = Modifier
-                    .widthIn(max = responsive.settingsMaxWidth)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = responsive.horizontalPadding, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(responsive.cardSpacing)
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.TopCenter
             ) {
-            // Mini Perfil de Sensor y Conexión
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.surfaceCard),
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.surfaceBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
+                Column(
                     modifier = Modifier
+                        .widthIn(max = responsive.settingsMaxWidth)
                         .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = responsive.horizontalPadding, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    val sensorState = sensor?.getLifecycleState() ?: SensorLifecycleState.NoSensor
-                    val (statusText, statusColor) = when (sensorState) {
-                        is SensorLifecycleState.NoSensor -> "Sin sensor activo vinculado" to colors.textSecondary
-                        is SensorLifecycleState.WarmingUp -> "En calentamiento (${sensorState.remainingMinutes} min restantes)" to colors.highAmber
-                        is SensorLifecycleState.Active -> "${sensorState.remainingDays} días restantes • Conectado" to colors.mint
-                        is SensorLifecycleState.Expired -> "Sensor expirado (0 días restantes)" to colors.urgentCrimson
+                    // Modulo unificado de Sensor y Calidad CGM
+                    UnifiedSensorQualitySection(
+                        sensor = sensor,
+                        readings = readings,
+                        isDataStale = isDataStale,
+                        lastSuccessfulSyncMs = lastSuccessfulSyncMs
+                    )
+
+                    // 1. PREFERENCIAS CLINICAS
+                    SettingsGroupCard(title = "PREFERENCIAS CLÍNICAS") {
+                        SettingsSwitchRow(
+                            icon = if (isDarkMode) Icons.Default.DarkMode else Icons.Default.LightMode,
+                            title = "Modo Oscuro OLED",
+                            subtitle = if (isDarkMode) "Fondo negro puro #000000" else "Tema claro clínico",
+                            checked = isDarkMode,
+                            onCheckedChange = onToggleDarkMode
+                        )
+
+                        SettingsDivider()
+
+                        // Selector directo inline mg/dL | mmol/L
+                        SettingsUnitSegmentedRow(
+                            currentUnit = currentUnit,
+                            onSelectUnit = onToggleUnit
+                        )
+
+                        SettingsDivider()
+
+                        val targetRangeLabel = if (currentUnit == GlucoseUnit.MMOL) {
+                            String.format(java.util.Locale.US, "%.1f - %.1f", targetLow / 18.0182, targetHigh / 18.0182)
+                        } else {
+                            "$targetLow - $targetHigh"
+                        }
+
+                        SettingsValueRow(
+                            icon = Icons.Default.Tune,
+                            title = "Rango Objetivo",
+                            subtitle = "Límites de glucosa en rango",
+                            value = targetRangeLabel,
+                            onClick = onOpenTargetRange
+                        )
+
+                        SettingsDivider()
+
+                        val durationLabel = if (sensorDurationDays == 0) {
+                            "Auto (${sensor?.totalLifetimeDays ?: 14}d)"
+                        } else {
+                            "$sensorDurationDays días"
+                        }
+
+                        SettingsValueRow(
+                            icon = Icons.Default.Sensors,
+                            title = "Duración del Sensor",
+                            subtitle = "Cálculo de caducidad nominal",
+                            value = durationLabel,
+                            onClick = onOpenSensorDuration
+                        )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(statusColor.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
+                    // 2. ALARMAS Y DISPOSITIVOS
+                    SettingsGroupCard(title = "ALARMAS Y DISPOSITIVOS") {
+                        SettingsValueRow(
+                            icon = Icons.Default.Notifications,
+                            title = "Alarmas de Glucosa",
+                            subtitle = "Sincronizadas con Wear OS",
+                            value = if (alarmsCount > 0) "$alarmsCount activas" else "Configurar",
+                            valueColor = colors.mint,
+                            onClick = onOpenAlarms
+                        )
+
+                        SettingsDivider()
+
+                        SettingsNavigationRow(
+                            icon = Icons.Default.QrCodeScanner,
+                            title = "Vincular Reloj / Coche",
+                            subtitle = "Emparejamiento mediante código QR",
+                            onClick = onOpenQrScanner
+                        )
+
+                        SettingsDivider()
+
+                        SettingsNavigationRow(
+                            icon = Icons.Default.Assessment,
+                            title = "Informes Clínicos",
+                            subtitle = "6 informes ATTD / AGP exportables",
+                            onClick = onOpenReports
+                        )
+
+                        SettingsDivider()
+
+                        SettingsNavigationRow(
+                            icon = Icons.Default.Shield,
+                            title = "Permisos y Diagnósticos",
+                            subtitle = "Batería y notificaciones en segundo plano",
+                            onClick = onOpenDiagnostics
+                        )
+                    }
+
+                    // 3. DATOS, ACTUALIZACIONES Y MARCO LEGAL
+                    val currentAppVersion = remember {
+                        try {
+                            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "--"
+                        } catch (_: Exception) { "--" }
+                    }
+
+                    SettingsGroupCard(title = "DATOS Y LEGAL") {
+                        SettingsNavigationRow(
+                            icon = Icons.Default.Assessment,
+                            title = "Exportar Historial (CSV)",
+                            subtitle = "Portabilidad clínica Art. 20 RGPD",
+                            onClick = onExportCsv
+                        )
+
+                        SettingsDivider()
+
+                        SettingsNavigationRow(
+                            icon = Icons.Default.SystemUpdate,
+                            title = "Buscar Actualizaciones",
+                            subtitle = "Versión instalada v$currentAppVersion",
+                            onClick = onCheckUpdates
+                        )
+
+                        SettingsDivider()
+
+                        // Fila compacta de 3 chips regulatorios
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Marco regulatorio",
+                                fontSize = 11.5.sp,
+                                color = colors.textMuted
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                SettingsLegalChip(
+                                    label = "Descargo MDR",
+                                    onClick = { activeLegalNotice = LegalNoticeType.MEDICAL_DISCLAIMER },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SettingsLegalChip(
+                                    label = "Marcas",
+                                    onClick = { activeLegalNotice = LegalNoticeType.TRADEMARKS },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SettingsLegalChip(
+                                    label = "RGPD",
+                                    onClick = { activeLegalNotice = LegalNoticeType.PRIVACY_GDPR },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    // 4. SESION Y BORRADO DE DATOS
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Sensors,
-                            contentDescription = null,
-                            tint = statusColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.urgentCrimson.copy(alpha = if (colors.isDark) 0.10f else 0.06f))
+                                .border(1.dp, colors.urgentCrimson.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                                .clickable(onClick = onLogout)
+                                .padding(vertical = 14.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ExitToApp,
+                                    contentDescription = null,
+                                    tint = colors.urgentCrimson,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Cerrar Sesión",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.urgentCrimson
+                                )
+                            }
+                        }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                        TextButton(onClick = { activeLegalNotice = LegalNoticeType.DELETE_CONFIRMATION }) {
+                            Text(
+                                text = "Borrar todos los datos locales (Art. 17 RGPD)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.lowCoral
+                            )
+                        }
 
-                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = sensor?.sensorModelName ?: "FreeStyle Libre",
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary
+                            text = "Visualizador secundario pasivo. No es un dispositivo médico ni sustituye al lector oficial ni a la consulta profesional.",
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
+                            color = colors.textMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
                         )
+
                         Text(
-                            text = statusText,
-                            fontSize = 11.5.sp,
-                            color = statusColor
+                            text = "OpenGluco v$currentAppVersion",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textSecondary.copy(alpha = 0.7f),
+                            textAlign = TextAlign.Center
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
-
-            DataQualityStatusCard(
-                readings = readings,
-                isDataStale = isDataStale,
-                lastSuccessfulSyncMs = lastSuccessfulSyncMs
-            )
-
-            // 1. PREFERENCIAS CLÍNICAS
-            SettingsGroupCard(title = "Preferencias Clínicas") {
-                // Switch Modo Oscuro
-                SettingsSwitchRow(
-                    icon = if (isDarkMode) Icons.Default.DarkMode else Icons.Default.LightMode,
-                    title = "Modo Oscuro OLED",
-                    subtitle = if (isDarkMode) "Fondo negro puro #000000" else "Tema claro clínico",
-                    checked = isDarkMode,
-                    onCheckedChange = onToggleDarkMode
-                )
-
-                SettingsDivider()
-
-                // Unidad de Medida
-                SettingsValueRow(
-                    icon = Icons.Default.Tune,
-                    title = "Unidad de Glucosa",
-                    subtitle = if (currentUnit == GlucoseUnit.MGDL) "Miligramos por decilitro" else "Milimoles por litro",
-                    value = currentUnit.label,
-                    onClick = {
-                        onToggleUnit(if (currentUnit == GlucoseUnit.MGDL) GlucoseUnit.MMOL else GlucoseUnit.MGDL)
-                    }
-                )
-
-                SettingsDivider()
-
-                // Rango Objetivo
-                val targetRangeLabel = if (currentUnit == GlucoseUnit.MMOL) {
-                    String.format(java.util.Locale.US, "%.1f - %.1f mmol/L", targetLow / 18.0182, targetHigh / 18.0182)
-                } else {
-                    "$targetLow - $targetHigh mg/dL"
-                }
-
-                SettingsValueRow(
-                    icon = Icons.Default.Tune,
-                    title = "Rango Objetivo",
-                    subtitle = "Límites deseados para glucosa en rango",
-                    value = targetRangeLabel,
-                    onClick = onOpenTargetRange
-                )
-
-                SettingsDivider()
-
-                val durationLabel = if (sensorDurationDays == 0) {
-                    "Auto (${sensor?.totalLifetimeDays ?: 14}d)"
-                } else {
-                    "$sensorDurationDays días"
-                }
-
-                SettingsValueRow(
-                    icon = Icons.Default.Sensors,
-                    title = "Duración Nominal del Sensor",
-                    subtitle = "Vida útil nominal para cálculo de expiración",
-                    value = durationLabel,
-                    onClick = onOpenSensorDuration
-                )
-            }
-
-            // 2. ALARMAS Y DISPOSITIVOS
-            SettingsGroupCard(title = "Alarmas y Dispositivos") {
-                SettingsValueRow(
-                    icon = Icons.Default.Notifications,
-                    title = "Alarmas de Glucosa",
-                    subtitle = "Sincronización automática con Smartwatch",
-                    value = if (alarmsCount > 0) "$alarmsCount activas" else "Configurar",
-                    valueColor = colors.mint,
-                    onClick = onOpenAlarms
-                )
-
-                SettingsDivider()
-
-                SettingsNavigationRow(
-                    icon = Icons.Default.Tune,
-                    title = "Permisos y Diagnósticos",
-                    subtitle = "Optimización de batería y notificaciones",
-                    onClick = onOpenDiagnostics
-                )
-            }
-
-            // 3. HERRAMIENTAS Y ANÁLISIS
-            SettingsGroupCard(title = "Herramientas y Análisis") {
-                SettingsNavigationRow(
-                    icon = Icons.Default.Assessment,
-                    title = "Informes Clínicos",
-                    subtitle = "6 informes ATTD / AGP exportables",
-                    onClick = onOpenReports
-                )
-
-                SettingsDivider()
-
-                SettingsNavigationRow(
-                    icon = Icons.Default.QrCodeScanner,
-                    title = "Vincular Reloj / Coche",
-                    subtitle = "Emparejamiento seguro mediante código QR",
-                    onClick = onOpenQrScanner
-                )
-            }
-
-            // 4. PRIVACIDAD Y DATOS (RGPD)
-            SettingsGroupCard(title = "Privacidad y Portabilidad") {
-                SettingsNavigationRow(
-                    icon = Icons.Default.Assessment,
-                    title = "Exportar Historial (CSV)",
-                    subtitle = "Portabilidad de datos clínicos (Art. 20)",
-                    onClick = onExportCsv
-                )
-
-                SettingsDivider()
-
-                SettingsNavigationRow(
-                    icon = Icons.Default.Delete,
-                    title = "Borrar Datos Locales",
-                    subtitle = "Supresión irreversible en dispositivo (Art. 17)",
-                    titleColor = colors.urgentCrimson,
-                    onClick = onRequestDeleteData
-                )
-            }
-
-            // 5. MARCO LEGAL Y REGULATORIO
-            SettingsGroupCard(title = "Legal y Cumplimiento") {
-                SettingsNavigationRow(
-                    icon = Icons.Default.Info,
-                    title = "Descargo Médico",
-                    subtitle = "MDR UE 2017/745 / FDA MDDS",
-                    onClick = { activeLegalNotice = LegalNoticeType.MEDICAL_DISCLAIMER }
-                )
-
-                SettingsDivider()
-
-                SettingsNavigationRow(
-                    icon = Icons.Default.Shield,
-                    title = "Marcas Registradas",
-                    subtitle = "Abbott Laboratories / FreeStyle",
-                    onClick = { activeLegalNotice = LegalNoticeType.TRADEMARKS }
-                )
-
-                SettingsDivider()
-
-                SettingsNavigationRow(
-                    icon = Icons.Default.Lock,
-                    title = "Privacidad de Salud",
-                    subtitle = "Cifrado local AES-256 (Art. 9 RGPD)",
-                    onClick = { activeLegalNotice = LegalNoticeType.PRIVACY_GDPR }
-                )
-            }
-
-            // 6. ACTUALIZACIONES DE LA APLICACIÓN
-            SettingsGroupCard(title = "Actualizaciones") {
-                SettingsNavigationRow(
-                    icon = Icons.Default.SystemUpdate,
-                    title = "Buscar Actualizaciones",
-                    subtitle = "Comprobar si hay una nueva versión disponible",
-                    onClick = onCheckUpdates
-                )
-            }
-
-            // BOTÓN DE CERRAR SESIÓN
-            Card(
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = colors.urgentCrimson.copy(alpha = if (colors.isDark) 0.10f else 0.06f)
-                ),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    colors.urgentCrimson.copy(alpha = 0.35f)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onLogout)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = null,
-                        tint = colors.urgentCrimson,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Cerrar Sesión",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.urgentCrimson
-                    )
-                }
-            }
-
-            // DISCLAIMER LEGAL PERMANENTE
-            Text(
-                text = "Visualizador secundario pasivo. No es un dispositivo médico ni sustituye al lector oficial ni a la consulta profesional.",
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
-                color = colors.textMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            val currentAppVersion = remember {
-                try {
-                    context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "--"
-                } catch (_: Exception) { "--" }
-            }
-            Text(
-                text = "OpenGluco v$currentAppVersion",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.textSecondary.copy(alpha = 0.7f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
-}
 
-    // Diálogos Legales — se muestran directamente sobre esta pantalla de Ajustes
+    // Dialogos Legales y confirmacion de borrado Art. 17 RGPD
     if (activeLegalNotice != LegalNoticeType.NONE) {
         LegalNoticeDialog(
             type = activeLegalNotice,
@@ -1742,21 +1838,111 @@ private fun SettingsGroupCard(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = title,
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+            letterSpacing = 0.8.sp,
+            color = colors.textMuted,
+            modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
         )
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceCard),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.surfaceBorder),
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(colors.surfaceSubtle)
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                content()
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SettingsUnitSegmentedRow(
+    currentUnit: GlucoseUnit,
+    onSelectUnit: (GlucoseUnit) -> Unit
+) {
+    val colors = ClinicalTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Tune,
+            contentDescription = null,
+            tint = colors.textSecondary,
+            modifier = Modifier.size(19.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Unidad",
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary
+            )
+            Text(
+                text = if (currentUnit == GlucoseUnit.MGDL) "Miligramos por decilitro" else "Milimoles por litro",
+                fontSize = 11.sp,
+                color = colors.textMuted
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(colors.surfaceElevated)
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            listOf(GlucoseUnit.MGDL, GlucoseUnit.MMOL).forEach { unitOption ->
+                val selected = currentUnit == unitOption
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (selected) colors.mint else Color.Transparent)
+                        .clickable { onSelectUnit(unitOption) }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = unitOption.label,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (selected) {
+                            if (colors.isDark) Color.Black else Color.White
+                        } else {
+                            colors.textMuted
+                        }
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsLegalChip(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ClinicalTheme.colors
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(colors.surfaceElevated)
+            .clickable(onClick = onClick)
+            .padding(vertical = 9.dp, horizontal = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textPrimary,
+            maxLines = 1
+        )
     }
 }
 
@@ -1773,23 +1959,15 @@ private fun SettingsSwitchRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(colors.mint.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.mint,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.textSecondary,
+            modifier = Modifier.size(19.dp)
+        )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1801,7 +1979,7 @@ private fun SettingsSwitchRow(
             Text(
                 text = subtitle,
                 fontSize = 11.sp,
-                color = colors.textSecondary
+                color = colors.textMuted
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
@@ -1812,7 +1990,7 @@ private fun SettingsSwitchRow(
                 checkedThumbColor = if (colors.isDark) Color.Black else Color.White,
                 checkedTrackColor = colors.mint,
                 uncheckedThumbColor = colors.textSecondary,
-                uncheckedTrackColor = colors.surfaceOrb
+                uncheckedTrackColor = colors.surfaceElevated
             )
         )
     }
@@ -1833,23 +2011,15 @@ private fun SettingsValueRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(colors.mint.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.mint,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.textSecondary,
+            modifier = Modifier.size(19.dp)
+        )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1861,29 +2031,22 @@ private fun SettingsValueRow(
             Text(
                 text = subtitle,
                 fontSize = 11.sp,
-                color = colors.textSecondary
+                color = colors.textMuted
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(resolvedValueColor.copy(alpha = 0.15f))
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = value,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = resolvedValueColor
-            )
-        }
+        Text(
+            text = value,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = resolvedValueColor
+        )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = "›",
-            fontSize = 18.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
-            color = colors.textSecondary
+            color = colors.textMuted
         )
     }
 }
@@ -1903,23 +2066,15 @@ private fun SettingsNavigationRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background((titleColor ?: colors.mint).copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = titleColor ?: colors.mint,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = titleColor ?: colors.textSecondary,
+            modifier = Modifier.size(19.dp)
+        )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1929,11 +2084,11 @@ private fun SettingsNavigationRow(
                 color = titleColor ?: colors.textPrimary
             )
             if (subtitle != null) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 Text(
                     text = subtitle,
                     fontSize = 11.sp,
-                    color = colors.textSecondary
+                    color = colors.textMuted
                 )
             }
         }
@@ -1941,9 +2096,9 @@ private fun SettingsNavigationRow(
             val bg = badgeColor ?: colors.mint
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(bg.copy(alpha = 0.18f))
-                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(bg.copy(alpha = 0.16f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(
                     text = badge,
@@ -1956,9 +2111,9 @@ private fun SettingsNavigationRow(
         }
         Text(
             text = "›",
-            fontSize = 18.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
-            color = colors.textSecondary
+            color = colors.textMuted
         )
     }
 }
@@ -1969,8 +2124,9 @@ private fun SettingsDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp)
             .height(1.dp)
-            .background(colors.surfaceBorder.copy(alpha = 0.6f))
+            .background(colors.hairlineDivider)
     )
 }
 
@@ -2059,6 +2215,7 @@ fun MobileGlucoseChart(
     alarms: List<GlucoseAlarm> = emptyList(),
     unit: GlucoseUnit = GlucoseUnit.MGDL,
     eventMarkers: List<GlucoseEventMarker> = emptyList(),
+    onScrubChanged: (GlucoseMeasurement?) -> Unit = {},
     onAddEvent: (Long, GlucoseEventType, String?) -> Unit = { _, _, _ -> },
     onDeleteEvent: (GlucoseEventMarker) -> Unit = {},
     addNoteRequest: Int = 0,
@@ -2082,13 +2239,13 @@ fun MobileGlucoseChart(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .height(160.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surfaceOrb),
+                .height(176.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.surfaceSubtle),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Recibiendo telemetria del sensor...",
+                text = "Recibiendo telemetría del sensor...",
                 fontSize = 12.sp,
                 color = colors.textSecondary
             )
@@ -2098,6 +2255,8 @@ fun MobileGlucoseChart(
 
     var isInteracting by remember { mutableStateOf(false) }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    var lastNoteIndex by remember { mutableStateOf<Int?>(null) }
+    var activePointXPx by remember { mutableStateOf(0f) }
     var showAddEventDialog by remember { mutableStateOf(false) }
     var showEventListDialog by remember { mutableStateOf(false) }
     var pendingDeleteEvent by remember { mutableStateOf<GlucoseEventMarker?>(null) }
@@ -2105,6 +2264,8 @@ fun MobileGlucoseChart(
     var eventNote by remember { mutableStateOf("") }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val plotLeftPx = with(density) { 42.dp.toPx() }
+    val plotRightPx = with(density) { 12.dp.toPx() }
+    val minLabelSpacingPx = with(density) { 14.dp.toPx() }
 
     val reusableSegmentFill = remember { Path() }
     val reusableSegmentStroke = remember { Path() }
@@ -2112,14 +2273,14 @@ fun MobileGlucoseChart(
     val axisTextPaint = remember(colors.textMuted, density) {
         android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = colors.textMuted.toArgb()
-            textSize = with(density) { 10.sp.toPx() }
+            textSize = with(density) { 10.5.sp.toPx() }
             textAlign = android.graphics.Paint.Align.LEFT
         }
     }
     val targetLevelPaint = remember(colors.mint, density) {
         android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = colors.mint.toArgb()
-            textSize = with(density) { 10.sp.toPx() }
+            textSize = with(density) { 10.5.sp.toPx() }
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             textAlign = android.graphics.Paint.Align.LEFT
         }
@@ -2146,14 +2307,18 @@ fun MobileGlucoseChart(
     }
 
     val activeIndex = selectedIndex?.coerceIn(0, validMeasurements.size - 1) ?: (validMeasurements.size - 1)
+    val noteIndex = (selectedIndex ?: lastNoteIndex)?.coerceIn(0, validMeasurements.size - 1) ?: (validMeasurements.size - 1)
 
     LaunchedEffect(timeframe, validMeasurements.lastOrNull()?.getEpochMillis()) {
         selectedIndex = null
+        isInteracting = false
+        onScrubChanged(null)
     }
 
     val activeMeasurement = validMeasurements[activeIndex]
+    val noteMeasurement = validMeasurements[noteIndex]
     val activeValue = activeMeasurement.numericValue
-    val activeStatusColor = com.example.opengluco.mobile.ui.theme.getGlucoseValueColor(activeValue, targetLow, targetHigh, alarms, colors)
+    val activeStatusColor = getGlucoseValueColor(activeValue, targetLow, targetHigh, alarms, colors)
 
     val minVal = remember(validMeasurements, alarms) {
         var min = 60.0
@@ -2202,9 +2367,15 @@ fun MobileGlucoseChart(
             ?: activeMeasurement.factoryTimestamp?.takeIf { it.isNotBlank() }
         formatChartTime(raw)
     }
+    val noteFormattedTime = remember(noteMeasurement.timestamp, noteMeasurement.factoryTimestamp) {
+        val raw = noteMeasurement.timestamp?.takeIf { it.isNotBlank() }
+            ?: noteMeasurement.factoryTimestamp?.takeIf { it.isNotBlank() }
+        formatChartTime(raw)
+    }
 
     val responsive = ClinicalTheme.responsive
     val formattedValue = activeMeasurement.getFormattedValue(isMmol = unit == GlucoseUnit.MMOL) + " " + unit.label
+    val noteFormattedValue = noteMeasurement.getFormattedValue(isMmol = unit == GlucoseUnit.MMOL) + " " + unit.label
 
     val uniqueAxisLevels = remember(minVal, maxVal, valRange, targetLow, targetHigh) {
         val axisStep = if (valRange > 350f) 100f else 50f
@@ -2219,462 +2390,379 @@ fun MobileGlucoseChart(
         axisLevels.distinct().sorted()
     }
     val enabledAlarms = remember(alarms) { alarms.filter { it.enabled } }
-    val fillAlpha = if (colors.isDark) 0.30f else 0.20f
+    val fillAlpha = if (colors.isDark) 0.28f else 0.18f
     val colorListCache = remember(fillAlpha) { HashMap<Color, List<Color>>(8) }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-    ) {
+    val startTimeLabel = remember(minTime) {
+        com.example.opengluco.core.model.FastDateParser.formatDisplayTime(minTime)
+    }
+    val midTimeLabel = remember(minTime, maxTime) {
+        com.example.opengluco.core.model.FastDateParser.formatDisplayTime((minTime + maxTime) / 2L)
+    }
+    val endTimeLabel = remember(maxTime) {
+        com.example.opengluco.core.model.FastDateParser.formatDisplayTime(maxTime)
+    }
+
+    val canvasHeight = when {
+        responsive.heightClass == com.example.opengluco.mobile.ui.theme.WindowHeightClass.COMPACT -> 140.dp
+        responsive.widthClass != com.example.opengluco.mobile.ui.theme.WindowWidthClass.COMPACT -> 200.dp
+        else -> 192.dp
+    }
+
+    Box(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Tooltip flotante / Barra de estado interactivo con estatus clinico, valor y hora
-            val stackScrubberHeader = responsive.isExtraLargeFont || (responsive.isLargeFont && responsive.isNarrowPhone)
-            if (stackScrubberHeader) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(activeStatusColor.copy(alpha = if (colors.isDark) 0.18f else 0.12f))
-                            .border(1.dp, activeStatusColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(activeStatusColor)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = formattedValue,
-                            fontSize = responsive.clampedSp(13f, maxScale = 1.25f),
-                            fontWeight = FontWeight.Bold,
-                            color = activeStatusColor,
-                            maxLines = 1
-                        )
-                        if (isInteracting) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "(${activeMeasurement.trendText})",
-                                fontSize = responsive.clampedSp(11f, maxScale = 1.25f),
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textSecondary,
-                                maxLines = 1
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surfaceOrb)
-                            .border(1.dp, colors.surfaceBorder, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.AccessTime,
-                            contentDescription = "Hora",
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (isInteracting) formattedTime else "Ultima: $formattedTime",
-                            fontSize = responsive.clampedSp(11f, maxScale = 1.25f),
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textSecondary,
-                            maxLines = 1
-                        )
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(activeStatusColor.copy(alpha = if (colors.isDark) 0.18f else 0.12f))
-                            .border(1.dp, activeStatusColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(activeStatusColor)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = formattedValue,
-                            fontSize = responsive.clampedSp(13f, maxScale = 1.25f),
-                            fontWeight = FontWeight.Bold,
-                            color = activeStatusColor,
-                            maxLines = 1
-                        )
-                        if (isInteracting) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "(${activeMeasurement.trendText})",
-                                fontSize = responsive.clampedSp(11f, maxScale = 1.25f),
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textSecondary,
-                                maxLines = 1
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surfaceOrb)
-                            .border(1.dp, colors.surfaceBorder, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.AccessTime,
-                            contentDescription = "Hora",
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (isInteracting) formattedTime else "Ultima: $formattedTime",
-                            fontSize = responsive.clampedSp(11f, maxScale = 1.25f),
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textSecondary,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            val canvasHeight = if (responsive.heightClass == com.example.opengluco.mobile.ui.theme.WindowHeightClass.COMPACT) 120.dp else if (responsive.widthClass != com.example.opengluco.mobile.ui.theme.WindowWidthClass.COMPACT) 165.dp else 150.dp
-
+            // Cabecera discreta de unidad sobre el eje Y numerico
             Text(
-                text = "Glucosa (${unit.label})",
+                text = unit.label,
                 fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
                 color = colors.textMuted,
-                modifier = Modifier.padding(start = 42.dp, bottom = 2.dp)
+                modifier = Modifier.padding(start = 6.dp, bottom = 2.dp)
             )
 
-            // Lienzo grafico continuo con interaccion tactil (scrubbing y arrastre)
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(canvasHeight)
-                    .padding(vertical = 4.dp)
-                    .pointerInput(validMeasurements.size, timeframe) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            isInteracting = true
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val calcIndex = { xPos: Float ->
-                                if (validMeasurements.isNotEmpty()) {
-                                    val plotWidth = (size.width.toFloat() - plotLeftPx).coerceAtLeast(1f)
-                                    val targetEpoch = minTime + (((xPos - plotLeftPx) / plotWidth).coerceIn(0f, 1f) * timeSpan).toLong()
-                                    var low = 0
-                                    var high = validMeasurements.size - 1
-                                    while (low <= high) {
-                                        val mid = (low + high) ushr 1
-                                        val midEpoch = validMeasurements[mid].getEpochMillis()
-                                        when {
-                                            midEpoch < targetEpoch -> low = mid + 1
-                                            midEpoch > targetEpoch -> high = mid - 1
-                                            else -> { low = mid; high = mid - 1 }
+            // Contenedor con Canvas y pop-up clinico flotante de scrubbing
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val maxWidthPx = with(density) { maxWidth.toPx() }
+
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(canvasHeight)
+                        .padding(top = 18.dp, bottom = 4.dp)
+                        .pointerInput(validMeasurements.size, timeframe) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                isInteracting = true
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                val calcIndex = { xPos: Float ->
+                                    if (validMeasurements.isNotEmpty()) {
+                                        val plotWidth = (size.width.toFloat() - plotLeftPx - plotRightPx).coerceAtLeast(1f)
+                                        val targetEpoch = minTime + (((xPos - plotLeftPx) / plotWidth).coerceIn(0f, 1f) * timeSpan).toLong()
+                                        var low = 0
+                                        var high = validMeasurements.size - 1
+                                        while (low <= high) {
+                                            val mid = (low + high) ushr 1
+                                            val midEpoch = validMeasurements[mid].getEpochMillis()
+                                            when {
+                                                midEpoch < targetEpoch -> low = mid + 1
+                                                midEpoch > targetEpoch -> high = mid - 1
+                                                else -> { low = mid; high = mid - 1 }
+                                            }
                                         }
+                                        val cand1 = (low - 1).coerceIn(0, validMeasurements.size - 1)
+                                        val cand2 = low.coerceIn(0, validMeasurements.size - 1)
+                                        val diff1 = kotlin.math.abs(validMeasurements[cand1].getEpochMillis() - targetEpoch)
+                                        val diff2 = kotlin.math.abs(validMeasurements[cand2].getEpochMillis() - targetEpoch)
+                                        if (diff1 <= diff2) cand1 else cand2
+                                    } else 0
+                                }
+                                var lastIdx = calcIndex(down.position.x)
+                                selectedIndex = lastIdx
+                                lastNoteIndex = lastIdx
+                                onScrubChanged(validMeasurements[lastIdx])
+
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) {
+                                        break
                                     }
-                                    val cand1 = (low - 1).coerceIn(0, validMeasurements.size - 1)
-                                    val cand2 = low.coerceIn(0, validMeasurements.size - 1)
-                                    val diff1 = kotlin.math.abs(validMeasurements[cand1].getEpochMillis() - targetEpoch)
-                                    val diff2 = kotlin.math.abs(validMeasurements[cand2].getEpochMillis() - targetEpoch)
-                                    if (diff1 <= diff2) cand1 else cand2
-                                } else 0
+                                    change.consume()
+                                    val currentIdx = calcIndex(change.position.x)
+                                    if (currentIdx != lastIdx) {
+                                        lastIdx = currentIdx
+                                        selectedIndex = currentIdx
+                                        lastNoteIndex = currentIdx
+                                        onScrubChanged(validMeasurements[currentIdx])
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                }
+                                isInteracting = false
+                                selectedIndex = null
+                                onScrubChanged(null)
                             }
-                            var lastIdx = calcIndex(down.position.x)
-                            selectedIndex = lastIdx
+                        }
+                ) {
+                    val width = size.width
+                    val height = size.height
+                    val plotLeft = plotLeftPx.coerceIn(0f, width * 0.28f)
+                    val plotRight = (width - plotRightPx).coerceAtLeast(plotLeft + 1f)
+                    val plotWidth = (plotRight - plotLeft).coerceAtLeast(1f)
+                    val totalPoints = validMeasurements.size
+                    val stepX = if (totalPoints > 1) plotWidth / (totalPoints - 1).toFloat() else 1f
 
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) {
-                                    break
-                                }
-                                change.consume()
-                                val currentIdx = calcIndex(change.position.x)
-                                if (currentIdx != lastIdx) {
-                                    lastIdx = currentIdx
-                                    selectedIndex = currentIdx
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
+                    val yTargetHigh = height - ((targetHigh - minVal) / valRange * height).coerceIn(0f, height)
+                    val yTargetLow = height - ((targetLow - minVal) / valRange * height).coerceIn(0f, height)
+
+                    // 1. Banda sombreada sutil de rango objetivo (70 - 180 mg/dL)
+                    val bandTop = minOf(yTargetHigh, yTargetLow)
+                    val bandHeight = (maxOf(yTargetHigh, yTargetLow) - bandTop).coerceAtLeast(0f)
+                    drawRect(
+                        color = colors.mint.copy(alpha = if (colors.isDark) 0.055f else 0.075f),
+                        topLeft = Offset(plotLeft, bandTop),
+                        size = androidx.compose.ui.geometry.Size(plotWidth, bandHeight)
+                    )
+
+                    // 2. Numeros de nivel de azucar en el eje Y (priorizando targetLow/targetHigh y evitando solapamientos)
+                    val drawnLabelYs = ArrayList<Float>(uniqueAxisLevels.size)
+                    val prioritizedLevels = uniqueAxisLevels.sortedByDescending {
+                        it == targetLow.toFloat() || it == targetHigh.toFloat()
+                    }
+                    prioritizedLevels.forEach { level ->
+                        val y = height - ((level - minVal) / valRange * height).coerceIn(0f, height)
+                        val isTarget = level == targetLow.toFloat() || level == targetHigh.toFloat()
+                        if (!isTarget) {
+                            drawLine(
+                                color = colors.hairlineDivider.copy(alpha = 0.7f),
+                                start = Offset(plotLeft, y),
+                                end = Offset(plotRight, y),
+                                strokeWidth = 0.7.dp.toPx()
+                            )
+                        }
+                        val tooClose = drawnLabelYs.any { kotlin.math.abs(it - y) < minLabelSpacingPx }
+                        if (!tooClose) {
+                            drawnLabelYs.add(y)
+                            val levelPaint = if (isTarget) targetLevelPaint else axisTextPaint
+                            val label = if (unit == GlucoseUnit.MMOL) {
+                                String.format(Locale.US, "%.1f", level / 18.0182)
+                            } else {
+                                level.toInt().toString()
                             }
-                            isInteracting = false
+                            val textY = (y + levelPaint.textSize / 3f).coerceIn(levelPaint.textSize, height)
+                            drawContext.canvas.nativeCanvas.drawText(label, 6.dp.toPx(), textY, levelPaint)
                         }
                     }
-            ) {
-                val width = size.width
-                val height = size.height
-                val plotLeft = plotLeftPx.coerceIn(0f, width * 0.3f)
-                val plotWidth = (width - plotLeft).coerceAtLeast(1f)
-                val totalPoints = validMeasurements.size
-                val stepX = if (totalPoints > 1) plotWidth / (totalPoints - 1).toFloat() else 1f
 
-                val yTargetHigh = height - ((targetHigh - minVal) / valRange * height).coerceIn(0f, height)
-                val yTargetLow = height - ((targetLow - minVal) / valRange * height).coerceIn(0f, height)
-
-                uniqueAxisLevels.forEach { level ->
-                    val y = height - ((level - minVal) / valRange * height).coerceIn(0f, height)
+                    // Lineas discontinuas de limites objetivo
                     drawLine(
-                        color = colors.surfaceBorder.copy(alpha = 0.45f),
-                        start = Offset(plotLeft, y),
-                        end = Offset(width, y),
-                        strokeWidth = 0.7.dp.toPx()
-                    )
-                    val isTarget = level == targetLow.toFloat() || level == targetHigh.toFloat()
-                    val levelPaint = if (isTarget) targetLevelPaint else axisTextPaint
-                    val label = if (unit == GlucoseUnit.MMOL) {
-                        String.format(Locale.US, "%.1f", level / 18.0182)
-                    } else {
-                        level.toInt().toString()
-                    }
-                    drawContext.canvas.nativeCanvas.drawText(label, 1.dp.toPx(), y + levelPaint.textSize / 3f, levelPaint)
-                }
-
-                drawLine(
-                    color = colors.mint.copy(alpha = 0.45f),
-                    start = Offset(plotLeft, yTargetHigh),
-                    end = Offset(width, yTargetHigh),
-                    strokeWidth = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
-                )
-                drawLine(
-                    color = colors.mint.copy(alpha = 0.45f),
-                    start = Offset(plotLeft, yTargetLow),
-                    end = Offset(width, yTargetLow),
-                    strokeWidth = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
-                )
-
-                // 3. Lineas de Alarmas Activas Configuradas (Lineas Discontinuas)
-                for (alarm in enabledAlarms) {
-                    val threshold = alarm.thresholdMgDl.toFloat()
-                    val yAlarm = height - ((threshold - minVal) / valRange * height).coerceIn(0f, height)
-                    val alarmColor = when (alarm.severity) {
-                        AlarmSeverity.URGENT -> colors.urgentCrimson
-                        AlarmSeverity.ALERT -> if (alarm.type == AlarmType.LOW) colors.highAmber else colors.veryHighOrange
-                        AlarmSeverity.INFORMATIVE -> colors.arcticCyan
-                    }
-
-                    drawLine(
-                        color = alarmColor.copy(alpha = 0.85f),
-                        start = Offset(plotLeft, yAlarm),
-                        end = Offset(width, yAlarm),
-                        strokeWidth = 1.5.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f), 0f)
-                    )
-                }
-
-                // Calcular posiciones de todos los puntos de medicion usando coordenadas proporcionales de tiempo con cache
-                if (splineCache.lastWidth != width || splineCache.lastHeight != height || splineCache.lastMeasurements !== validMeasurements) {
-                    splineCache.lastWidth = width
-                    splineCache.lastHeight = height
-                    splineCache.lastMeasurements = validMeasurements
-                    val pts = ArrayList<Offset>(totalPoints)
-                    val xs = FloatArray(totalPoints)
-                    val ys = FloatArray(totalPoints)
-                    for (index in validMeasurements.indices) {
-                        val measurement = validMeasurements[index]
-                        val mEpoch = measurement.getEpochMillis()
-                        val x = if (mEpoch > 0) {
-                            val frac = ((mEpoch - minTime).toFloat() / timeSpan.toFloat()).coerceIn(0f, 1f)
-                            plotLeft + frac * plotWidth
-                        } else {
-                            if (totalPoints > 1) (plotLeft + index * stepX) else plotLeft + plotWidth / 2f
-                        }
-                        val y = height - ((measurement.numericValue.toFloat() - minVal) / valRange * height).coerceIn(0f, height)
-                        pts.add(Offset(x, y))
-                        xs[index] = x
-                        ys[index] = y
-                    }
-                    splineCache.points = pts
-                    splineCache.splineSegments = com.example.opengluco.core.model.CgmCurveSmoother.computeCatmullRomSpline(xs, ys)
-                }
-                val points = splineCache.points
-                val splineSegments = splineCache.splineSegments
-
-                fun getLevelColor(valMg: Double): Color = com.example.opengluco.mobile.ui.theme.getGlucoseValueColor(valMg, targetLow, targetHigh, alarms, colors)
-
-                visibleEventMarkers.forEach { marker ->
-                    val x = plotLeft + (((marker.timestampMs - minTime).toFloat() / timeSpan.toFloat()).coerceIn(0f, 1f) * plotWidth)
-                    val markerColor = when (marker.type) {
-                        GlucoseEventType.MEAL -> colors.arcticCyan
-                        GlucoseEventType.ACTIVITY -> colors.mint
-                        GlucoseEventType.ILLNESS -> colors.highAmber
-                        GlucoseEventType.SENSOR_CHANGE -> colors.textSecondary
-                    }
-                    drawLine(
-                        color = markerColor.copy(alpha = 0.75f),
-                        start = Offset(x, 0f),
-                        end = Offset(x, height),
+                        color = colors.mint.copy(alpha = 0.35f),
+                        start = Offset(plotLeft, yTargetHigh),
+                        end = Offset(plotRight, yTargetHigh),
                         strokeWidth = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 4f), 0f)
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
                     )
-                    drawCircle(color = markerColor, radius = 3.dp.toPx(), center = Offset(x, 5.dp.toPx()))
-                }
-
-                // 4. Sombreado de área bajo la curva con segmentos suaves Catmull-Rom reutilizando Path
-                for (i in splineSegments.indices) {
-                    val seg = splineSegments[i]
-                    val v0 = validMeasurements[i].numericValue
-                    val v1 = validMeasurements[i + 1].numericValue
-                    val midVal = (v0 + v1) / 2.0
-                    val segmentColor = getLevelColor(midVal)
-
-                    reusableSegmentFill.reset()
-                    reusableSegmentFill.moveTo(seg.startX, height)
-                    reusableSegmentFill.lineTo(seg.startX, seg.startY)
-                    reusableSegmentFill.cubicTo(seg.cp1X, seg.cp1Y, seg.cp2X, seg.cp2Y, seg.endX, seg.endY)
-                    reusableSegmentFill.lineTo(seg.endX, height)
-                    reusableSegmentFill.close()
-
-                    val gradColors = colorListCache.getOrPut(segmentColor) {
-                        listOf(segmentColor.copy(alpha = fillAlpha), Color.Transparent)
-                    }
-                    val fillBrush = Brush.verticalGradient(
-                        colors = gradColors,
-                        startY = minOf(seg.startY, seg.endY),
-                        endY = height
-                    )
-
-                    drawPath(
-                        path = reusableSegmentFill,
-                        brush = fillBrush
-                    )
-                }
-
-                // 5. Trazo de curva Catmull-Rom continua y suave reutilizando Path
-                val curveStrokeStyle = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
-                for (i in splineSegments.indices) {
-                    val seg = splineSegments[i]
-                    val v0 = validMeasurements[i].numericValue
-                    val v1 = validMeasurements[i + 1].numericValue
-                    val midVal = (v0 + v1) / 2.0
-                    val segmentColor = getLevelColor(midVal)
-
-                    reusableSegmentStroke.reset()
-                    reusableSegmentStroke.moveTo(seg.startX, seg.startY)
-                    reusableSegmentStroke.cubicTo(seg.cp1X, seg.cp1Y, seg.cp2X, seg.cp2Y, seg.endX, seg.endY)
-
-                    drawPath(
-                        path = reusableSegmentStroke,
-                        color = segmentColor,
-                        style = curveStrokeStyle
-                    )
-                }
-
-                // 6. Linea vertical discontinua de inspeccion al frotar (scrubbing)
-                val activePoint = points[activeIndex]
-                if (isInteracting) {
                     drawLine(
-                        color = colors.textSecondary.copy(alpha = 0.55f),
-                        start = Offset(activePoint.x, 0f),
-                        end = Offset(activePoint.x, height),
-                        strokeWidth = 1.2.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f), 0f)
+                        color = colors.mint.copy(alpha = 0.35f),
+                        start = Offset(plotLeft, yTargetLow),
+                        end = Offset(plotRight, yTargetLow),
+                        strokeWidth = 1.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                    )
+
+                    // 3. Lineas de Alarmas Activas Configuradas
+                    for (alarm in enabledAlarms) {
+                        val threshold = alarm.thresholdMgDl.toFloat()
+                        val yAlarm = height - ((threshold - minVal) / valRange * height).coerceIn(0f, height)
+                        val alarmColor = when (alarm.severity) {
+                            AlarmSeverity.URGENT -> colors.urgentCrimson
+                            AlarmSeverity.ALERT -> if (alarm.type == AlarmType.LOW) colors.highAmber else colors.veryHighOrange
+                            AlarmSeverity.INFORMATIVE -> colors.arcticCyan
+                        }
+
+                        drawLine(
+                            color = alarmColor.copy(alpha = 0.78f),
+                            start = Offset(plotLeft, yAlarm),
+                            end = Offset(plotRight, yAlarm),
+                            strokeWidth = 1.3.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
+                        )
+                    }
+
+                    // Calcular coordenadas proporcionales al tiempo con cache
+                    if (splineCache.lastWidth != width || splineCache.lastHeight != height || splineCache.lastMeasurements !== validMeasurements) {
+                        splineCache.lastWidth = width
+                        splineCache.lastHeight = height
+                        splineCache.lastMeasurements = validMeasurements
+                        val pts = ArrayList<Offset>(totalPoints)
+                        val xs = FloatArray(totalPoints)
+                        val ys = FloatArray(totalPoints)
+                        for (index in validMeasurements.indices) {
+                            val measurement = validMeasurements[index]
+                            val mEpoch = measurement.getEpochMillis()
+                            val x = if (mEpoch > 0) {
+                                val frac = ((mEpoch - minTime).toFloat() / timeSpan.toFloat()).coerceIn(0f, 1f)
+                                plotLeft + frac * plotWidth
+                            } else {
+                                if (totalPoints > 1) (plotLeft + index * stepX) else plotLeft + plotWidth / 2f
+                            }
+                            val y = height - ((measurement.numericValue.toFloat() - minVal) / valRange * height).coerceIn(0f, height)
+                            pts.add(Offset(x, y))
+                            xs[index] = x
+                            ys[index] = y
+                        }
+                        splineCache.points = pts
+                        splineCache.splineSegments = com.example.opengluco.core.model.CgmCurveSmoother.computeCatmullRomSpline(xs, ys)
+                    }
+                    val points = splineCache.points
+                    val splineSegments = splineCache.splineSegments
+
+                    fun getLevelColor(valMg: Double): Color = getGlucoseValueColor(valMg, targetLow, targetHigh, alarms, colors)
+
+                    // Marcadores de eventos (comidas, actividad, etc.)
+                    visibleEventMarkers.forEach { marker ->
+                        val x = plotLeft + (((marker.timestampMs - minTime).toFloat() / timeSpan.toFloat()).coerceIn(0f, 1f) * plotWidth)
+                        val markerColor = when (marker.type) {
+                            GlucoseEventType.MEAL -> colors.arcticCyan
+                            GlucoseEventType.ACTIVITY -> colors.mint
+                            GlucoseEventType.ILLNESS -> colors.highAmber
+                            GlucoseEventType.SENSOR_CHANGE -> colors.textSecondary
+                        }
+                        drawLine(
+                            color = markerColor.copy(alpha = 0.70f),
+                            start = Offset(x, 0f),
+                            end = Offset(x, height),
+                            strokeWidth = 1.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 4f), 0f)
+                        )
+                        drawCircle(color = markerColor, radius = 3.2.dp.toPx(), center = Offset(x, 4.dp.toPx()))
+                    }
+
+                    // 4. Sombreado degradado bajo la curva Catmull-Rom
+                    for (i in splineSegments.indices) {
+                        val seg = splineSegments[i]
+                        val v0 = validMeasurements[i].numericValue
+                        val v1 = validMeasurements[i + 1].numericValue
+                        val midVal = (v0 + v1) / 2.0
+                        val segmentColor = getLevelColor(midVal)
+
+                        reusableSegmentFill.reset()
+                        reusableSegmentFill.moveTo(seg.startX, height)
+                        reusableSegmentFill.lineTo(seg.startX, seg.startY)
+                        reusableSegmentFill.cubicTo(seg.cp1X, seg.cp1Y, seg.cp2X, seg.cp2Y, seg.endX, seg.endY)
+                        reusableSegmentFill.lineTo(seg.endX, height)
+                        reusableSegmentFill.close()
+
+                        val gradColors = colorListCache.getOrPut(segmentColor) {
+                            listOf(segmentColor.copy(alpha = fillAlpha), Color.Transparent)
+                        }
+                        val fillBrush = Brush.verticalGradient(
+                            colors = gradColors,
+                            startY = minOf(seg.startY, seg.endY),
+                            endY = height
+                        )
+
+                        drawPath(
+                            path = reusableSegmentFill,
+                            brush = fillBrush
+                        )
+                    }
+
+                    // 5. Trazo suave Catmull-Rom coloreado por nivel clinico
+                    val curveStrokeStyle = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
+                    for (i in splineSegments.indices) {
+                        val seg = splineSegments[i]
+                        val v0 = validMeasurements[i].numericValue
+                        val v1 = validMeasurements[i + 1].numericValue
+                        val midVal = (v0 + v1) / 2.0
+                        val segmentColor = getLevelColor(midVal)
+
+                        reusableSegmentStroke.reset()
+                        reusableSegmentStroke.moveTo(seg.startX, seg.startY)
+                        reusableSegmentStroke.cubicTo(seg.cp1X, seg.cp1Y, seg.cp2X, seg.cp2Y, seg.endX, seg.endY)
+
+                        drawPath(
+                            path = reusableSegmentStroke,
+                            color = segmentColor,
+                            style = curveStrokeStyle
+                        )
+                    }
+
+                    // 6. Linea guia vertical discontinua al frotar (scrubbing)
+                    val activePoint = points[activeIndex]
+                    activePointXPx = activePoint.x
+                    if (isInteracting) {
+                        drawLine(
+                            color = activeStatusColor.copy(alpha = 0.72f),
+                            start = Offset(activePoint.x, 0f),
+                            end = Offset(activePoint.x, height),
+                            strokeWidth = 1.3.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f), 0f)
+                        )
+                    }
+
+                    // 7. Bolita interactiva (scrubber) con halo clinico
+                    drawCircle(
+                        color = activeStatusColor.copy(alpha = 0.25f),
+                        radius = if (isInteracting) 10.dp.toPx() else 7.5.dp.toPx(),
+                        center = activePoint
+                    )
+                    drawCircle(
+                        color = activeStatusColor,
+                        radius = 4.6.dp.toPx(),
+                        center = activePoint
+                    )
+                    drawCircle(
+                        color = colors.background,
+                        radius = 4.6.dp.toPx(),
+                        center = activePoint,
+                        style = Stroke(width = 1.6.dp.toPx())
                     )
                 }
 
-                // 7. Circulo resaltado en la curva Bézier con anillo brillante y nucleo solido
-                drawCircle(
-                    color = activeStatusColor.copy(alpha = 0.25f),
-                    radius = 9.dp.toPx(),
-                    center = activePoint
-                )
-                drawCircle(
-                    color = activeStatusColor.copy(alpha = 0.60f),
-                    radius = 6.dp.toPx(),
-                    center = activePoint
-                )
-                drawCircle(
-                    color = if (colors.isDark) Color(0xFF161A22) else Color.White,
-                    radius = 4.5.dp.toPx(),
-                    center = activePoint
-                )
-                drawCircle(
-                    color = activeStatusColor,
-                    radius = 3.dp.toPx(),
-                    center = activePoint
-                )
+                // Pop-up flotante clinico con valor y hora 24h durante el scrubbing
+                if (isInteracting) {
+                    val tooltipHalfPx = with(density) { 68.dp.toPx() }
+                    val clampedX = activePointXPx.coerceIn(tooltipHalfPx, (maxWidthPx - tooltipHalfPx).coerceAtLeast(tooltipHalfPx))
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset((clampedX - tooltipHalfPx).roundToInt(), 0) }
+                            .widthIn(min = 128.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surfaceSubtle.copy(alpha = 0.95f))
+                            .border(1.dp, activeStatusColor.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "$formattedValue · $formattedTime",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = activeStatusColor,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // 8. Marcadores de tiempo en la parte inferior del eje X
+            // 8. Eje X en formato 24 horas exacto (HH:mm)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 46.dp, end = 4.dp),
+                    .padding(start = 42.dp, end = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                val startLabel = when (timeframe) {
-                    DashboardTimeframe.H24 -> "-24h"
-                    DashboardTimeframe.H12 -> "-12h"
-                    DashboardTimeframe.H6 -> "-6h"
-                    DashboardTimeframe.H2 -> "-2h"
-                    DashboardTimeframe.H1 -> "-60m"
-                }
-                val midLabel = when (timeframe) {
-                    DashboardTimeframe.H24 -> "-12h"
-                    DashboardTimeframe.H12 -> "-6h"
-                    DashboardTimeframe.H6 -> "-3h"
-                    DashboardTimeframe.H2 -> "-1h"
-                    DashboardTimeframe.H1 -> "-30m"
-                }
                 Text(
-                    text = startLabel,
-                    fontSize = 9.5.sp,
+                    text = startTimeLabel,
+                    fontSize = 10.sp,
                     color = colors.textMuted
                 )
                 Text(
-                    text = midLabel,
-                    fontSize = 9.5.sp,
+                    text = midTimeLabel,
+                    fontSize = 10.sp,
                     color = colors.textMuted
                 )
                 Text(
-                    text = "Ahora",
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.mint
+                    text = endTimeLabel,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textSecondary
                 )
             }
-
         }
 
         if (showAddEventDialog) {
             GlucoseEventEditorDialog(
-                measurementTime = formattedTime,
-                glucoseValue = formattedValue,
-                canSave = activeMeasurement.getEpochMillis() > 0L,
+                measurementTime = noteFormattedTime,
+                glucoseValue = noteFormattedValue,
+                canSave = noteMeasurement.getEpochMillis() > 0L,
                 selectedType = selectedEventType,
                 note = eventNote,
                 onTypeSelected = { selectedEventType = it },
                 onNoteChanged = { eventNote = it },
                 onSave = {
-                    val epoch = activeMeasurement.getEpochMillis()
+                    val epoch = noteMeasurement.getEpochMillis()
                     if (epoch > 0L) onAddEvent(epoch, selectedEventType, eventNote.trim().takeIf { it.isNotBlank() })
                     showAddEventDialog = false
                 },
@@ -2990,52 +3078,226 @@ private fun DashboardClinicalErrorBanner(
 }
 
 @Composable
+private fun AmbientClinicalWash(
+    washColor: Color,
+    isDark: Boolean,
+    height: androidx.compose.ui.unit.Dp = 340.dp,
+    modifier: Modifier = Modifier
+) {
+    val topAlpha = if (isDark) 0.24f else 0.17f
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+    ) {
+        val radius = maxOf(size.width, size.height) * 0.92f
+        val brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0.0f to washColor.copy(alpha = topAlpha),
+                0.45f to washColor.copy(alpha = topAlpha * 0.42f),
+                0.85f to Color.Transparent,
+                1.0f to Color.Transparent
+            ),
+            center = Offset(size.width / 2f, -size.height * 0.05f),
+            radius = radius
+        )
+        drawRect(brush = brush)
+    }
+}
+
+private fun clinicalStatusLabel(
+    valueMgDl: Double,
+    targetLow: Int,
+    targetHigh: Int,
+    isStale: Boolean,
+    isSensorActive: Boolean
+): String {
+    return when {
+        !isSensorActive -> "Sin sensor"
+        isStale || valueMgDl <= 0.0 -> "Desactualizado"
+        valueMgDl <= 55.0 -> "Urgente bajo"
+        valueMgDl < targetLow -> "Bajo"
+        valueMgDl >= 250.0 -> "Muy alto"
+        valueMgDl > targetHigh -> "Alto"
+        else -> "En rango"
+    }
+}
+
+@Composable
 private fun DashboardHeroSection(
     currentMeasurement: GlucoseMeasurement?,
+    scrubbedMeasurement: GlucoseMeasurement?,
     unit: GlucoseUnit,
     targetLow: Int,
     targetHigh: Int,
     configuredAlarms: List<GlucoseAlarm>,
+    sensorModel: String,
+    sensorDays: Int,
     isSensorActive: Boolean = true,
-    isStale: Boolean = false
+    isStale: Boolean = false,
+    onSensorClick: () -> Unit = {}
 ) {
     val colors = ClinicalTheme.colors
-    val effectiveStale = isStale || !isSensorActive || currentMeasurement == null || currentMeasurement.isStale()
-    val formattedTime = currentMeasurement?.getEpochMillis()?.let { epoch ->
-        val sdf = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-        sdf.format(java.util.Date(epoch))
-    } ?: currentMeasurement?.timestamp?.takeLast(5) ?: "--:--"
+    val responsive = ClinicalTheme.responsive
+    val isScrubbing = scrubbedMeasurement != null
+    val activeMeasurement = scrubbedMeasurement ?: currentMeasurement
+    val effectiveStale = !isScrubbing && (isStale || !isSensorActive || currentMeasurement == null || currentMeasurement.isStale())
 
-    val statusText = when {
-        currentMeasurement == null -> "Sin datos registrados • --:--"
-        !isSensorActive -> "Sin sensor activo • $formattedTime"
-        effectiveStale -> "Desactualizado • $formattedTime"
-        else -> "Última medición: $formattedTime"
+    val activeValue = activeMeasurement?.numericValue ?: 0.0
+    val statusColor = if (!effectiveStale && activeValue > 0.0) {
+        getGlucoseValueColor(activeValue, targetLow, targetHigh, configuredAlarms, colors)
+    } else {
+        colors.textMuted
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        MobileDualFloatingOrbs(
-            measurement = currentMeasurement,
-            unit = unit,
-            targetLow = targetLow,
-            targetHigh = targetHigh,
-            alarms = configuredAlarms,
-            isSensorActive = isSensorActive,
-            isStale = effectiveStale,
-            onGlucoseOrbClick = {},
-            onTrendOrbClick = {}
-        )
+    val formattedVal = activeMeasurement?.getFormattedValue(isMmol = unit == GlucoseUnit.MMOL) ?: "--"
+    val trendSymbol = activeMeasurement?.trendSymbol ?: "--"
+    val trendLabel = when {
+        activeMeasurement == null -> "Sin datos"
+        !isSensorActive && !isScrubbing -> "Sin sensor"
+        effectiveStale -> "Desactualizado"
+        else -> activeMeasurement.trendText ?: "Estable"
+    }
+    val statusWord = clinicalStatusLabel(
+        valueMgDl = activeValue,
+        targetLow = targetLow,
+        targetHigh = targetHigh,
+        isStale = effectiveStale,
+        isSensorActive = if (isScrubbing) true else isSensorActive
+    )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = statusText,
-            fontSize = 12.sp,
-            color = colors.textMuted,
-            textAlign = TextAlign.Center
-        )
+    val formattedTime = activeMeasurement?.getEpochMillis()?.takeIf { it > 0L }?.let { epoch ->
+        com.example.opengluco.core.model.FastDateParser.formatDisplayTime(epoch)
+    } ?: formatChartTime(activeMeasurement?.timestamp ?: activeMeasurement?.factoryTimestamp)
+
+    val modeTimeText = when {
+        isScrubbing -> "Historial · $formattedTime"
+        effectiveStale -> "Última · $formattedTime"
+        else -> "En vivo · $formattedTime"
+    }
+
+    val shortSensorModel = sensorModel.replace("FreeStyle ", "").ifBlank { "Libre" }
+    val sensorPillColor = when {
+        !isSensorActive || sensorDays <= 0 -> colors.textSecondary
+        sensorDays <= 2 -> colors.highAmber
+        else -> colors.mint
+    }
+    val sensorPillText = if (sensorDays > 0) "$shortSensorModel · ${sensorDays}d" else "Sin sensor"
+
+    val heroValSize = responsive.clampedSp(if (responsive.isNarrowPhone) 46f else 54f, maxScale = 1.20f)
+    val arrowSize = responsive.clampedSp(if (responsive.isNarrowPhone) 26f else 30f, maxScale = 1.20f)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        // Columna Izquierda: Cifra Hero + Flecha + Estado Clinico
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = formattedVal,
+                    fontSize = heroValSize,
+                    fontWeight = FontWeight.SemiBold,
+                    color = when {
+                        effectiveStale -> colors.textMuted
+                        isScrubbing -> statusColor
+                        else -> colors.textPrimary
+                    },
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = trendSymbol,
+                    fontSize = arrowSize,
+                    fontWeight = FontWeight.SemiBold,
+                    color = statusColor,
+                    maxLines = 1
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = unit.label,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textSecondary,
+                    maxLines = 1
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(statusColor.copy(alpha = if (colors.isDark) 0.22f else 0.16f))
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = trendLabel,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = statusColor,
+                        maxLines = 1
+                    )
+                }
+                if (!responsive.isNarrowPhone) {
+                    Text(
+                        text = statusWord,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.textSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        // Columna Derecha: Hora 24h y Pastilla Compacta del Sensor
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(bottom = 2.dp)
+        ) {
+            Text(
+                text = modeTimeText,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isScrubbing) statusColor else colors.textSecondary,
+                maxLines = 1
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.surfaceElevated.copy(alpha = if (colors.isDark) 0.80f else 0.90f))
+                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
+                    .clickable(onClick = onSensorClick)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(sensorPillColor)
+                    )
+                    Text(
+                        text = sensorPillText,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -3044,125 +3306,108 @@ private fun DashboardChartCard(
     chartHistory: List<GlucoseMeasurement>,
     eventMarkers: List<GlucoseEventMarker>,
     selectedChartTimeframe: DashboardTimeframe,
-    sensorDays: Int,
     targetLow: Int,
     targetHigh: Int,
     configuredAlarms: List<GlucoseAlarm>,
     unit: GlucoseUnit,
-    onCycleTimeframe: () -> Unit,
-    onSensorClick: () -> Unit,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    onSelectTimeframe: (DashboardTimeframe) -> Unit,
+    onScrubChanged: (GlucoseMeasurement?) -> Unit,
     onAddEvent: (Long, GlucoseEventType, String?) -> Unit,
     onDeleteEvent: (GlucoseEventMarker) -> Unit
 ) {
     val colors = ClinicalTheme.colors
     var addNoteRequest by remember { mutableIntStateOf(0) }
     var viewNotesRequest by remember { mutableIntStateOf(0) }
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.surfaceBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+
+    val ascendingTimeframes = remember {
+        listOf(
+            DashboardTimeframe.H1,
+            DashboardTimeframe.H2,
+            DashboardTimeframe.H6,
+            DashboardTimeframe.H12,
+            DashboardTimeframe.H24
+        )
+    }
+
+    val rangeText = remember(targetLow, targetHigh, unit) {
+        if (unit == GlucoseUnit.MMOL) {
+            String.format(Locale.US, "%.1f–%.1f", targetLow / 18.0182, targetHigh / 18.0182)
+        } else {
+            "$targetLow–$targetHigh"
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Grafica edge-to-edge con eje Y numerico y scrubbing tactil
+        MobileGlucoseChart(
+            history = chartHistory,
+            timeframe = selectedChartTimeframe,
+            targetLow = targetLow,
+            targetHigh = targetHigh,
+            alarms = configuredAlarms,
+            unit = unit,
+            eventMarkers = eventMarkers,
+            onScrubChanged = onScrubChanged,
+            onAddEvent = onAddEvent,
+            onDeleteEvent = onDeleteEvent,
+            addNoteRequest = addNoteRequest,
+            viewNotesRequest = viewNotesRequest,
+            modifier = Modifier.padding(horizontal = (horizontalPadding - 6.dp).coerceAtLeast(4.dp))
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Fila minimalista de intervalos directos (1h..24h), notas y rango objetivo
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.TrendingUp,
-                        contentDescription = null,
-                        tint = colors.mint,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Curva Continua",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = colors.textPrimary
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    GlucoseEventNotesMenuButton(
-                        markerCount = eventMarkers.size,
-                        onAddNote = { addNoteRequest += 1 },
-                        onViewNotes = { viewNotesRequest += 1 }
-                    )
-
-                    // Boton interactivo de ciclo horario: 24h -> 12h -> 6h -> 2h -> 1h -> 24h
+                ascendingTimeframes.forEach { tf ->
+                    val isSelected = selectedChartTimeframe == tf
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.surfaceOrb)
-                            .border(1.dp, colors.mint.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                            .clickable(onClick = onCycleTimeframe)
-                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                            .clip(RoundedCornerShape(50))
+                            .background(if (isSelected) colors.surfaceElevated else Color.Transparent)
+                            .clickable { onSelectTimeframe(tf) }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.AccessTime,
-                                contentDescription = "Cambiar intervalo",
-                                tint = colors.mint,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = selectedChartTimeframe.label,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp,
-                                color = colors.mint
-                            )
-                        }
-                    }
-
-                    // Pastilla compacta del sensor
-                    val sensorBadgeText = when {
-                        sensorDays <= 0 -> "--"
-                        else -> "${sensorDays}d"
-                    }
-                    val sensorBadgeColor = when {
-                        sensorDays <= 0 -> colors.textSecondary
-                        sensorDays <= 2 -> colors.highAmber
-                        else -> colors.mint
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.surfaceOrb)
-                            .border(1.dp, colors.surfaceBorder, RoundedCornerShape(10.dp))
-                            .clickable(onClick = onSensorClick)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
                         Text(
-                            text = sensorBadgeText,
-                            fontWeight = FontWeight.Bold,
+                            text = tf.label,
                             fontSize = 11.5.sp,
-                            color = sensorBadgeColor
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) colors.mint else colors.textMuted,
+                            maxLines = 1
                         )
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            MobileGlucoseChart(
-                history = chartHistory,
-                timeframe = selectedChartTimeframe,
-                targetLow = targetLow,
-                targetHigh = targetHigh,
-                alarms = configuredAlarms,
-                unit = unit,
-                eventMarkers = eventMarkers,
-                onAddEvent = onAddEvent,
-                onDeleteEvent = onDeleteEvent,
-                addNoteRequest = addNoteRequest,
-                viewNotesRequest = viewNotesRequest
-            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                GlucoseEventNotesMenuButton(
+                    markerCount = eventMarkers.size,
+                    onAddNote = { addNoteRequest += 1 },
+                    onViewNotes = { viewNotesRequest += 1 }
+                )
+                Text(
+                    text = rangeText,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
@@ -3176,207 +3421,183 @@ private fun DashboardStatsCard(
     avgVal: Double,
     minVal: Double,
     maxVal: Double,
+    unit: GlucoseUnit = GlucoseUnit.MGDL,
     onSelectPeriod: (MetricPeriod) -> Unit
 ) {
     val colors = ClinicalTheme.colors
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.surfaceBorder),
-        modifier = Modifier.fillMaxWidth()
+    val responsive = ClinicalTheme.responsive
+
+    fun formatStatGlucose(mgdl: Double): String {
+        if (mgdl <= 0.0) return "--"
+        return if (unit == GlucoseUnit.MMOL) {
+            String.format(Locale.US, "%.1f", mgdl / 18.0182)
+        } else {
+            mgdl.toInt().toString()
+        }
+    }
+
+    val hasData = insufficientDataNotice == null && (avgVal > 0.0 || tirPercent > 0)
+    val tirDisplay = if (hasData) "$tirPercent%" else "--"
+    val avgDisplay = if (hasData) formatStatGlucose(avgVal) else "--"
+    val minDisplay = if (hasData) formatStatGlucose(minVal) else "--"
+    val maxDisplay = if (hasData) formatStatGlucose(maxVal) else "--"
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        // Cabecera + selector de periodo con indicador inferior minimalista
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "MÉTRICAS",
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.5.sp,
+                letterSpacing = 0.8.sp,
+                color = colors.textSecondary
+            )
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Métricas Estadísticas",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = colors.textPrimary
-                )
-                Text(
-                    text = selectedPeriod.label,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.mint
-                )
+                MetricPeriod.entries.forEach { period ->
+                    val isSelected = selectedPeriod == period
+                    val shortLabel = when (period) {
+                        MetricPeriod.DAY -> "Día"
+                        MetricPeriod.WEEK -> "7d"
+                        MetricPeriod.MONTH -> "30d"
+                        MetricPeriod.THREE_MONTHS -> "90d"
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .clickable { onSelectPeriod(period) }
+                            .padding(vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = shortLabel,
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) colors.textPrimary else colors.textMuted,
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height(2.dp)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(if (isSelected) colors.mint else Color.Transparent)
+                        )
+                    }
+                }
             }
+        }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Period Selector Tabs
-            val availablePeriods = MetricPeriod.entries.toList()
-
+        insufficientDataNotice?.let { notice ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surfaceOrb)
-                    .border(1.dp, colors.surfaceBorder, RoundedCornerShape(12.dp))
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .background(colors.surfaceSubtle)
+                    .padding(12.dp),
+                verticalAlignment = Alignment.Top
             ) {
-                availablePeriods.forEach { period ->
-                    val isSelected = selectedPeriod == period
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(
-                                if (isSelected) colors.mint else Color.Transparent
-                            )
-                            .clickable { onSelectPeriod(period) }
-                            .padding(vertical = 7.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = period.label,
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) {
-                                if (colors.isDark) Color.Black else Color.White
-                            } else {
-                                colors.textSecondary
-                            },
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-
-            insufficientDataNotice?.let { notice ->
-                Spacer(modifier = Modifier.height(10.dp))
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = colors.surfaceOrb),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.highAmber.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = "Información",
-                            tint = colors.highAmber,
-                            modifier = Modifier.size(18.dp).padding(top = 1.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = "Historial insuficiente",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = notice,
-                                fontSize = 11.5.sp,
-                                color = colors.textSecondary,
-                                lineHeight = 16.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 4 Métricas reales calculadas (o marcador de espera si no hay datos)
-            val hasData = insufficientDataNotice == null && (avgVal > 0.0 || tirPercent > 0)
-            val tirDisplay = if (hasData) "$tirPercent%" else "--"
-            val avgDisplay = if (hasData && avgVal > 0) "${avgVal.toInt()}" else "--"
-            val minDisplay = if (hasData && minVal > 0) "${minVal.toInt()}" else "--"
-            val maxDisplay = if (hasData && maxVal > 0) "${maxVal.toInt()}" else "--"
-
-
-            val responsive = ClinicalTheme.responsive
-            val useTwoByTwo = responsive.isLargeFont || responsive.isNarrowPhone
-            if (useTwoByTwo) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        DailyStatItem(
-                            title = "En Rango",
-                            value = tirDisplay,
-                            unit = "TIR",
-                            accentColor = colors.mint,
-                            modifier = Modifier.weight(1f)
-                        )
-                        DailyStatItem(
-                            title = "Media",
-                            value = avgDisplay,
-                            unit = "mg/dL",
-                            accentColor = colors.arcticCyan,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        DailyStatItem(
-                            title = "Mín",
-                            value = minDisplay,
-                            unit = "mg/dL",
-                            accentColor = colors.textPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        DailyStatItem(
-                            title = "Máx",
-                            value = maxDisplay,
-                            unit = "mg/dL",
-                            accentColor = colors.textPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    DailyStatItem(
-                        title = "En Rango",
-                        value = tirDisplay,
-                        unit = "TIR",
-                        accentColor = colors.mint,
-                        modifier = Modifier.weight(1f)
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = "Información",
+                    tint = colors.highAmber,
+                    modifier = Modifier.size(16.dp).padding(top = 1.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = "Historial insuficiente",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary
                     )
-                    DailyStatItem(
-                        title = "Media",
-                        value = avgDisplay,
-                        unit = "mg/dL",
-                        accentColor = colors.arcticCyan,
-                        modifier = Modifier.weight(1f)
-                    )
-                    DailyStatItem(
-                        title = "Mín",
-                        value = minDisplay,
-                        unit = "mg/dL",
-                        accentColor = colors.textPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    DailyStatItem(
-                        title = "Máx",
-                        value = maxDisplay,
-                        unit = "mg/dL",
-                        accentColor = colors.textPrimary,
-                        modifier = Modifier.weight(1f)
+                    Text(
+                        text = notice,
+                        fontSize = 11.sp,
+                        color = colors.textSecondary,
+                        lineHeight = 15.sp
                     )
                 }
             }
         }
+
+        val useTwoByTwo = responsive.isLargeFont || responsive.isNarrowPhone
+        if (useTwoByTwo) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    MinimalStatColumn("En Rango", tirDisplay, "TIR", colors.mint, Modifier.weight(1f))
+                    MinimalStatColumn("Media", avgDisplay, unit.label, colors.arcticCyan, Modifier.weight(1f))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    MinimalStatColumn("Mín", minDisplay, unit.label, colors.textPrimary, Modifier.weight(1f))
+                    MinimalStatColumn("Máx", maxDisplay, unit.label, colors.textPrimary, Modifier.weight(1f))
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                MinimalStatColumn("En Rango", tirDisplay, "TIR", colors.mint, Modifier.weight(1f))
+                MinimalStatColumn("Media", avgDisplay, unit.label, colors.arcticCyan, Modifier.weight(1f))
+                MinimalStatColumn("Mín", minDisplay, unit.label, colors.textPrimary, Modifier.weight(1f))
+                MinimalStatColumn("Máx", maxDisplay, unit.label, colors.textPrimary, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MinimalStatColumn(
+    label: String,
+    value: String,
+    unit: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            fontSize = responsive.clampedSp(11f, maxScale = 1.25f),
+            fontWeight = FontWeight.Medium,
+            color = colors.textMuted,
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = value,
+            fontSize = responsive.clampedSp(20f, maxScale = 1.20f),
+            fontWeight = FontWeight.Bold,
+            color = valueColor,
+            maxLines = 1
+        )
+        Text(
+            text = unit,
+            fontSize = responsive.clampedSp(10f, maxScale = 1.25f),
+            color = colors.textMuted,
+            maxLines = 1
+        )
     }
 }
 
@@ -3384,165 +3605,104 @@ private fun DashboardStatsCard(
 private fun DashboardSensorCard(
     sensorModel: String,
     sensorDays: Int,
+    totalWearDays: Int = 14,
     isSensorActive: Boolean,
     sensorSerial: String,
     sensorState: SensorLifecycleState = SensorLifecycleState.NoSensor,
     onClick: () -> Unit
 ) {
     val colors = ClinicalTheme.colors
-    val (statusTitle, statusBg, statusColor) = when (sensorState) {
-        is SensorLifecycleState.Active -> Triple(
-            "Activo",
-            colors.mint.copy(alpha = if (colors.isDark) 0.2f else 0.15f),
-            colors.mint
-        )
-        is SensorLifecycleState.WarmingUp -> Triple(
-            "Calentando",
-            colors.highAmber.copy(alpha = 0.2f),
-            colors.highAmber
-        )
-        is SensorLifecycleState.Expired -> Triple(
-            "Caducado",
-            colors.lowCoral.copy(alpha = 0.2f),
-            colors.lowCoral
-        )
-        is SensorLifecycleState.NoSensor -> Triple(
-            "Sin sensor",
-            colors.textSecondary.copy(alpha = 0.15f),
-            colors.textSecondary
-        )
+    val safeTotalDays = totalWearDays.coerceAtLeast(1)
+    val progressFrac = (sensorDays.toFloat() / safeTotalDays.toFloat()).coerceIn(0f, 1f)
+
+    val (statusTitle, statusColor) = when (sensorState) {
+        is SensorLifecycleState.Active -> "Activo" to if (sensorDays <= 2) colors.highAmber else colors.mint
+        is SensorLifecycleState.WarmingUp -> "Calentando (${sensorState.remainingMinutes} min)" to colors.highAmber
+        is SensorLifecycleState.Expired -> "Caducado" to colors.lowCoral
+        is SensorLifecycleState.NoSensor -> "Sin sensor" to colors.textSecondary
     }
 
-    val subtitleText = when (sensorState) {
-        is SensorLifecycleState.Active -> "$sensorModel • $sensorDays días restantes"
-        is SensorLifecycleState.WarmingUp -> "$sensorModel • Calentamiento (${sensorState.remainingMinutes} min)"
-        is SensorLifecycleState.Expired -> "$sensorModel • Sensor finalizado"
+    val daysSummary = when (sensorState) {
+        is SensorLifecycleState.Active -> "$sensorDays de $safeTotalDays días restantes"
+        is SensorLifecycleState.WarmingUp -> "Calentamiento activo"
+        is SensorLifecycleState.Expired -> "0 días restantes"
         is SensorLifecycleState.NoSensor -> "Sin sensor vinculado"
     }
-    val subtitleColor = when (sensorState) {
-        is SensorLifecycleState.Active -> if (sensorDays <= 2) colors.lowCoral else colors.mint
-        is SensorLifecycleState.WarmingUp -> colors.highAmber
-        is SensorLifecycleState.Expired -> colors.lowCoral
-        is SensorLifecycleState.NoSensor -> colors.textSecondary
-    }
 
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.surfaceBorder),
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .padding(vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceOrb)
-                        .border(1.dp, colors.surfaceBorder, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.Sensors,
-                        contentDescription = "Sensor",
-                        tint = statusColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "FreeStyle Sensor",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = subtitleText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = subtitleColor
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(statusBg)
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = statusTitle,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = statusColor
-                    )
-                }
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = sensorModel,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                color = colors.textPrimary
+            )
+            Text(
+                text = daysSummary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = statusColor
+            )
+        }
 
-            Spacer(modifier = Modifier.height(14.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(5.dp)
+                .clip(RoundedCornerShape(50))
+                .background(colors.hairlineDivider)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(if (isSensorActive) progressFrac else 0f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(statusColor)
+            )
+        }
 
-            // Detalle de datos del sensor
-            Row(
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "S/N $sensorSerial",
+                fontSize = 11.5.sp,
+                color = colors.textMuted
+            )
+            Text(
+                text = "$statusTitle · Ver detalle ›",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = statusColor
+            )
+        }
+
+        if (!isSensorActive || sensorDays <= 0) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surfaceOrb)
-                    .border(1.dp, colors.surfaceBorder, RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .background(colors.lowCoral.copy(alpha = 0.10f))
+                    .padding(10.dp)
             ) {
-                Column {
-                    Text(
-                        text = "Nº de Serie (S/N)",
-                        fontSize = 11.sp,
-                        color = colors.textSecondary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = sensorSerial,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "Tipo / Modelo",
-                        fontSize = 11.sp,
-                        color = colors.textSecondary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = sensorModel,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
-                    )
-                }
-            }
-
-            if (!isSensorActive || sensorDays <= 0) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.lowCoral.copy(alpha = 0.12f))
-                        .border(1.dp, colors.lowCoral.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                        .padding(10.dp)
-                ) {
-                    Text(
-                        text = "Sensor finalizado o no detectado. Si acabas de aplicar un sensor nuevo, inicia el escaneo en la aplicación oficial de FreeStyle Libre y aguarda el período de calentamiento de 60 minutos.",
-                        fontSize = 11.sp,
-                        color = colors.lowCoral,
-                        lineHeight = 15.sp
-                    )
-                }
+                Text(
+                    text = "Sensor finalizado o no detectado. Si acabas de aplicar un sensor nuevo, inicia el escaneo en la aplicación oficial de FreeStyle Libre y aguarda el período de calentamiento de 60 minutos.",
+                    fontSize = 11.sp,
+                    color = colors.lowCoral,
+                    lineHeight = 15.sp
+                )
             }
         }
     }

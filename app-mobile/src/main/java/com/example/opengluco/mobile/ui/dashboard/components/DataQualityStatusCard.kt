@@ -1,14 +1,20 @@
 package com.example.opengluco.mobile.ui.dashboard.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -19,19 +25,246 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.opengluco.core.data.ClinicalReportsCalculator
 import com.example.opengluco.core.model.GlucoseMeasurement
+import com.example.opengluco.core.model.SensorInfo
+import com.example.opengluco.core.model.SensorLifecycleState
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+@Composable
+fun UnifiedSensorQualitySection(
+    sensor: SensorInfo?,
+    readings: List<GlucoseMeasurement>,
+    isDataStale: Boolean,
+    lastSuccessfulSyncMs: Long,
+    modifier: Modifier = Modifier
+) {
+    val colors = ClinicalTheme.colors
+    var expanded by remember { mutableStateOf(false) }
+
+    val quality = remember(readings) {
+        ClinicalReportsCalculator.calculateDataQuality(readings, periodDays = 14)
+    }
+    val sensorState = sensor?.getLifecycleState() ?: SensorLifecycleState.NoSensor
+    val totalDays = (sensor?.totalLifetimeDays ?: 14).coerceAtLeast(1)
+    val remainingDays = sensor?.getRemainingDays() ?: 0
+    val progressFrac = (remainingDays.toFloat() / totalDays.toFloat()).coerceIn(0f, 1f)
+
+    val (statusText, statusColor) = when (sensorState) {
+        is SensorLifecycleState.NoSensor -> "Sin sensor activo vinculado" to colors.textSecondary
+        is SensorLifecycleState.WarmingUp -> "Calentamiento (${sensorState.remainingMinutes} min restantes)" to colors.highAmber
+        is SensorLifecycleState.Active -> {
+            val col = if (sensorState.remainingDays <= 2) colors.highAmber else colors.mint
+            "${sensorState.remainingDays} días restantes · Conectado" to col
+        }
+        is SensorLifecycleState.Expired -> "Sensor expirado (0 días restantes)" to colors.urgentCrimson
+    }
+
+    val syncText = remember(lastSuccessfulSyncMs) {
+        if (lastSuccessfulSyncMs <= 0L) "Sin registro"
+        else SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(lastSuccessfulSyncMs))
+    }
+    val readingAgeText = remember(quality.latestReadingEpochMs, quality.latestReadingAgeMinutes) {
+        val latestEpoch = quality.latestReadingEpochMs
+        val ageMinutes = quality.latestReadingAgeMinutes
+        if (latestEpoch == null || ageMinutes == null) {
+            "Sin lecturas locales"
+        } else {
+            val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(latestEpoch))
+            val age = when {
+                ageMinutes < 1 -> "ahora"
+                ageMinutes < 60 -> "hace $ageMinutes min"
+                ageMinutes < 1_440 -> "hace ${ageMinutes / 60} h"
+                else -> "hace ${ageMinutes / 1_440} días"
+            }
+            "$time ($age)"
+        }
+    }
+    val coverageText = quality.coveragePercentage?.let { String.format(Locale.getDefault(), "%.1f%%", it) } ?: "--"
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.surfaceSubtle)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(statusColor)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = sensor?.sensorModelName ?: "FreeStyle Libre",
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = statusText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = statusColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.surfaceElevated)
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = if (expanded) "Calidad ▴" else "Calidad ▾",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textSecondary
+                )
+            }
+        }
+
+        // Barra fina de vida util del sensor
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(5.dp)
+                .clip(RoundedCornerShape(50))
+                .background(colors.hairlineDivider)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progressFrac)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(statusColor)
+            )
+        }
+
+        // Fila compacta de 3 metricas clave de calidad CGM
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            QualityMetric(
+                title = "Cobertura",
+                value = coverageText,
+                detail = "${quality.daysWithReadings}/14 días",
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(34.dp)
+                    .background(colors.hairlineDivider)
+            )
+            QualityMetric(
+                title = "Huecos",
+                value = quality.gapCount.toString(),
+                detail = if (quality.longestGapMinutes > 0) "Máx. ${quality.longestGapMinutes}m" else "Continuo",
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(34.dp)
+                    .background(colors.hairlineDivider)
+            )
+            QualityMetric(
+                title = "Cadencia",
+                value = quality.samplingIntervalMinutes?.let { "$it min" } ?: "--",
+                detail = "${quality.totalReadings} lect.",
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp)
+            )
+        }
+
+        if (expanded) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.hairlineDivider)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(text = "Última lectura", fontSize = 11.5.sp, color = colors.textSecondary)
+                    Text(
+                        text = readingAgeText,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isDataStale) colors.highAmber else colors.textPrimary
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(text = "Sincronización", fontSize = 11.5.sp, color = colors.textSecondary)
+                    Text(
+                        text = syncText,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
+                    )
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = when {
+                        quality.totalReadings == 0 -> "Aún no hay lecturas locales para estimar la continuidad."
+                        quality.coveragePercentage == null -> "Se necesitan varias lecturas próximas para estimar la cadencia."
+                        quality.isSufficientForStandardSummary -> "Hay al menos 14 días con datos y la cobertura estimada supera el 70% de referencia CGM."
+                        else -> "Los informes CGM suelen usar 14 días y al menos un 70% de datos activos; todavía no se alcanza esa referencia."
+                    },
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp,
+                    color = colors.textMuted
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun DataQualityStatusCard(

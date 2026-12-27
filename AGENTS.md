@@ -15,13 +15,14 @@ Guia maestra de desarrollo para el ecosistema OpenGluco (`app-mobile`, `app-wear
 - **Prohibicion de Emojis:** Esta estrictamente prohibido el uso de emojis en cualquier parte del codigo, interfaz, mensajes o documentacion.
 
 ## 2. App Movil (`app-mobile`)
+- Sistema visual **Lienzo Unificado + Sombreado Clinico Dinamico** (halo radial superior reactivo al nivel de glucosa sobre `#000000` OLED o modo claro).
 - La barra superior (`TopAppBar`) solo debe incluir paciente, refresco y engranaje de Ajustes.
-- Los botones "Vincular" y "Cerrar Sesion" residen exclusivamente dentro de `SettingsDialog`.
-- La grafica cuenta con bolita interactiva (scrubber), linea guia vertical y pop-up flotante clinico con hora y valor.
+- Los botones "Vincular" y "Cerrar Sesion" residen exclusivamente dentro de Ajustes (`MobileSettingsScreen` / `SettingsDialog`).
+- La grafica cuenta con numeros de nivel de glucosa en el eje Y, bolita interactiva (scrubber), linea guia vertical, sincronizacion en vivo con el valor hero y pop-up flotante clinico con hora (`HH:mm`) y valor.
 
 ## 3. App Reloj (`app-wear`)
-- Esferas flotantes duales (`DualFloatingOrbs`) de `74.dp` con feedback tactil.
-- Sparkline continua y badge de dias restantes de sensor (`Sensor: Xd`).
+- Sistema visual **Lienzo Unificado Circular OLED (`#000000`)** con sombreado ambiental radial dinamico segun nivel de glucosa, cifra hero y flecha interactivas con feedback tactil.
+- Sparkline continua multicolor con numeros objetivo en el eje Y y pildora compacta de dias restantes de sensor (`Sensor: Xd`).
 - Soporte para Tiles (`GlucoseTileService`), Complicaciones (`GlucoseComplicationService`) y sincronizacion Bluetooth por DataLayer.
 
 ## 4. Persistencia y Datos (`core:data`)

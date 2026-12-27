@@ -79,7 +79,10 @@ data class ClinicalColorScheme(
     val lowCoral: Color,
     val urgentCrimson: Color,
     val highAmber: Color,
-    val veryHighOrange: Color
+    val veryHighOrange: Color,
+    val surfaceSubtle: Color = if (isDark) Color(0xFF0D1017) else Color(0xFFF6F8F4),
+    val surfaceElevated: Color = if (isDark) Color(0xFF161B24) else Color(0xFFECF1E8),
+    val hairlineDivider: Color = if (isDark) Color(0xFF1A202B) else Color(0xFFE5EBE0)
 )
 
 val DarkClinicalPalette = ClinicalColorScheme(

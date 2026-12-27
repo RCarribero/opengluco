@@ -7,6 +7,8 @@ val ClinicalBackground = Color(0xFF000000)
 val ClinicalSurfaceOrb = Color(0xFF1E232D)
 val ClinicalSurfaceCard = Color(0xFF161A22)
 val ClinicalSurfaceBorder = Color(0xFF2D3748)
+val ClinicalSurfaceSubtle = Color(0xFF0D1017)
+val ClinicalPillSurface = Color(0x14FFFFFF)
 
 // Estados Clínicos de Glucosa (Tonos Pastel Muted)
 val ClinicalMint = Color(0xFF4ADE80)           // En rango (70 - 180 mg/dL)

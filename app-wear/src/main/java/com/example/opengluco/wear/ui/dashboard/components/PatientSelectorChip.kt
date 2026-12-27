@@ -26,8 +26,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
 import com.example.opengluco.core.model.ConnectionItem
 import com.example.opengluco.wear.ui.theme.ClinicalArcticCyan
-import com.example.opengluco.wear.ui.theme.ClinicalSurfaceBorder
-import com.example.opengluco.wear.ui.theme.ClinicalSurfaceCard
+import com.example.opengluco.wear.ui.theme.ClinicalPillSurface
 import com.example.opengluco.wear.ui.theme.ClinicalTextPrimary
 
 @Composable
@@ -49,11 +48,10 @@ fun PatientSelectorChip(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(ClinicalSurfaceCard)
-            .border(1.dp, ClinicalSurfaceBorder, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(50))
+            .background(ClinicalPillSurface)
             .clickable { onSwitchPatient() }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(

@@ -1,18 +1,16 @@
 package com.example.opengluco.wear.ui.settings
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,12 +44,11 @@ import com.example.opengluco.wear.ui.theme.ClinicalArcticCyan
 import com.example.opengluco.wear.ui.theme.ClinicalBackground
 import com.example.opengluco.wear.ui.theme.ClinicalLowCoral
 import com.example.opengluco.wear.ui.theme.ClinicalMint
-import com.example.opengluco.wear.ui.theme.ClinicalSurfaceBorder
-import com.example.opengluco.wear.ui.theme.ClinicalSurfaceCard
-import com.example.opengluco.wear.ui.theme.ClinicalSurfaceOrb
+import com.example.opengluco.wear.ui.theme.ClinicalPillSurface
 import com.example.opengluco.wear.ui.theme.ClinicalTextMuted
 import com.example.opengluco.wear.ui.theme.ClinicalTextPrimary
 import com.example.opengluco.wear.ui.theme.ClinicalTextSecondary
+import com.example.opengluco.wear.ui.theme.ClinicalUrgentCrimson
 import kotlinx.coroutines.launch
 
 @Composable
@@ -85,6 +84,22 @@ fun WearSettingsScreen(
             .fillMaxSize()
             .background(ClinicalBackground)
     ) {
+        // Sombreado ambiental superior sutil coherente con el Lienzo Unificado
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val radius = size.minDimension * 0.68f
+            val brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.0f to ClinicalMint.copy(alpha = 0.20f),
+                    0.45f to ClinicalMint.copy(alpha = 0.08f),
+                    0.82f to Color.Transparent,
+                    1.0f to Color.Transparent
+                ),
+                center = Offset(size.width / 2f, size.height * 0.04f),
+                radius = radius
+            )
+            drawRect(brush = brush)
+        }
+
         TimeText {
             time()
         }
@@ -98,7 +113,7 @@ fun WearSettingsScreen(
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
-            // TÍTULO DE AJUSTES
+            // TITULO DE AJUSTES
             item {
                 Text(
                     text = "Ajustes",
@@ -111,22 +126,10 @@ fun WearSettingsScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
             }
 
-            // 1. SECCIÓN PREFERENCIAS CLÍNICAS
-            item {
-                Text(
-                    text = "Preferencias",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = ClinicalArcticCyan,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)
-                )
-            }
-
-            // Selector de Unidad
+            // 1. PREFERENCIAS CLINICAS (Pills limpias)
             item {
                 CompactSettingsRow(
                     title = "Unidad",
@@ -139,7 +142,6 @@ fun WearSettingsScreen(
                 )
             }
 
-            // Vibración / Alertas Hápticas
             item {
                 CompactSettingsRow(
                     title = "Vibración",
@@ -151,11 +153,10 @@ fun WearSettingsScreen(
                 )
             }
 
-            // Test de Vibración Háptica Fuerte
             item {
                 CompactSettingsRow(
                     title = "Probar Háptica",
-                    value = "Pulsar (255)",
+                    value = "Pulsar",
                     valueColor = ClinicalArcticCyan,
                     onClick = {
                         WearAlarmNotificationHelper.testHapticVibration(context, AlarmSeverity.URGENT)
@@ -163,11 +164,10 @@ fun WearSettingsScreen(
                 )
             }
 
-            // Estado de Alarmas
             item {
                 CompactSettingsRow(
                     title = "Alarmas",
-                    value = if (activeAlarmCount > 0) "$activeAlarmCount activas" else "Configurar",
+                    value = if (activeAlarmCount > 0) "$activeAlarmCount activas" else "Sincronizar",
                     valueColor = if (activeAlarmCount > 0) ClinicalMint else ClinicalTextSecondary,
                     onClick = {
                         scope.launch {
@@ -185,67 +185,54 @@ fun WearSettingsScreen(
                 )
             }
 
-            // 2. SECCIÓN LEGAL Y REGULATORIA
+            // 2. SECCION LEGAL Y SESION (Fila compacta de 3 chips)
             item {
                 Text(
-                    text = "Legal y Seguridad",
+                    text = "Legal y sesión",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = ClinicalArcticCyan,
+                    color = ClinicalTextMuted,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 4.dp)
                 )
             }
 
             item {
-                CompactActionRow(
-                    title = "Descargo Médico",
-                    textColor = ClinicalTextPrimary,
-                    onClick = { activeNotice = WearLegalNoticeType.MEDICAL_DISCLAIMER }
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    CompactLegalChip(
+                        label = "MDR",
+                        onClick = { activeNotice = WearLegalNoticeType.MEDICAL_DISCLAIMER },
+                        modifier = Modifier.weight(1f)
+                    )
+                    CompactLegalChip(
+                        label = "Marcas",
+                        onClick = { activeNotice = WearLegalNoticeType.TRADEMARKS },
+                        modifier = Modifier.weight(1f)
+                    )
+                    CompactLegalChip(
+                        label = "RGPD",
+                        onClick = { activeNotice = WearLegalNoticeType.PRIVACY_GDPR },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             item {
-                CompactActionRow(
-                    title = "Marcas y No Afiliación",
-                    textColor = ClinicalTextPrimary,
-                    onClick = { activeNotice = WearLegalNoticeType.TRADEMARKS }
-                )
-            }
-
-            item {
-                CompactActionRow(
-                    title = "Privacidad RGPD",
-                    textColor = ClinicalTextPrimary,
-                    onClick = { activeNotice = WearLegalNoticeType.PRIVACY_GDPR }
-                )
-            }
-
-            // 3. SECCIÓN DATOS Y SESIÓN
-            item {
-                Text(
-                    text = "Sesión y Datos",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = ClinicalArcticCyan,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
-                )
-            }
-
-            item {
-                CompactActionRow(
-                    title = "Borrar Datos Locales",
-                    textColor = ClinicalLowCoral,
-                    isDestructive = true,
-                    onClick = { activeNotice = WearLegalNoticeType.DELETE_CONFIRMATION }
-                )
+                Spacer(modifier = Modifier.height(4.dp))
             }
 
             item {
                 CompactActionRow(
                     title = "Cerrar Sesión",
                     textColor = ClinicalLowCoral,
+                    isDestructive = true,
                     onClick = {
                         scope.launch {
                             preferencesRepository.clearSession()
@@ -255,9 +242,23 @@ fun WearSettingsScreen(
                 )
             }
 
-            // 4. PIE DE PÁGINA LEGAL PASIVO
             item {
-                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Borrar datos locales",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = ClinicalLowCoral,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { activeNotice = WearLegalNoticeType.DELETE_CONFIRMATION }
+                        .padding(vertical = 6.dp)
+                )
+            }
+
+            // 3. PIE DE PAGINA LEGAL PASIVO
+            item {
+                Spacer(modifier = Modifier.height(4.dp))
                 WearPassiveLegalFooter()
             }
 
@@ -266,7 +267,7 @@ fun WearSettingsScreen(
             }
         }
 
-        // Modal emergente de descargos legales o confirmación de borrado
+        // Modal emergente de descargos legales o confirmacion de borrado
         WearLegalNoticeDialog(
             type = activeNotice,
             onDismiss = { activeNotice = WearLegalNoticeType.NONE },
@@ -292,11 +293,10 @@ private fun CompactSettingsRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(ClinicalSurfaceCard)
-            .border(1.dp, ClinicalSurfaceBorder, RoundedCornerShape(14.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(50))
+            .background(ClinicalPillSurface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -321,6 +321,30 @@ private fun CompactSettingsRow(
 }
 
 @Composable
+private fun CompactLegalChip(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(ClinicalPillSurface)
+            .clickable(onClick = onClick)
+            .padding(vertical = 7.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = ClinicalTextSecondary,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 private fun CompactActionRow(
     title: String,
     textColor: Color = ClinicalTextPrimary,
@@ -328,18 +352,16 @@ private fun CompactActionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bgColor = if (isDestructive) ClinicalLowCoral.copy(alpha = 0.15f) else ClinicalSurfaceCard
-    val borderColor = if (isDestructive) ClinicalLowCoral.copy(alpha = 0.4f) else ClinicalSurfaceBorder
+    val bgColor = if (isDestructive) ClinicalUrgentCrimson.copy(alpha = 0.16f) else ClinicalPillSurface
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(50))
             .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
