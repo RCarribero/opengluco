@@ -60,6 +60,7 @@ import android.widget.Toast
 import com.example.opengluco.core.data.AppUpdateRepository
 import com.example.opengluco.core.model.AppReleaseInfo
 import com.example.opengluco.mobile.ui.dashboard.components.UpdateAvailableDialog
+import com.example.opengluco.mobile.ui.dashboard.components.WearUpdateDialog
 import androidx.compose.runtime.DisposableEffect
 import com.example.opengluco.core.model.QrPairingPayload
 import com.example.opengluco.core.data.QrAuthHelper
@@ -249,6 +250,7 @@ fun MobileDashboardScreen(
     val updateRepo = remember { AppUpdateRepository() }
     var availableReleaseInfo by remember { mutableStateOf<AppReleaseInfo?>(null) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
+    var showWearUpdateDialog by remember { mutableStateOf(false) }
 
     fun checkAppUpdates(manual: Boolean) {
         if (isCheckingUpdates) return
@@ -725,6 +727,7 @@ fun MobileDashboardScreen(
                 }
             },
             onCheckUpdates = { checkAppUpdates(manual = true) },
+            onOpenWearUpdate = { showWearUpdateDialog = true },
             onLogout = {
                 scope.launch {
                     GlucoseMonitorForegroundService.stopService(context)
@@ -740,11 +743,11 @@ fun MobileDashboardScreen(
         )
     } else {
         Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
-            // Sombreado ambiental clinico dinamico en la parte superior del Lienzo Unificado
+            // Sombreado ambiental clinico dinamico al 100% (incluyendo barra de estado y notch)
             AmbientClinicalWash(
                 washColor = ambientWashColor,
                 isDark = colors.isDark,
-                height = 340.dp
+                height = 420.dp
             )
 
             Scaffold(
@@ -1162,6 +1165,13 @@ fun MobileDashboardScreen(
             )
         }
 
+        // Diálogo de Envío de Actualización OTA al Reloj (Wear OS ChannelClient)
+        if (showWearUpdateDialog) {
+            WearUpdateDialog(
+                onDismiss = { showWearUpdateDialog = false }
+            )
+        }
+
         // Pop-up Automático de Detección y Emparejamiento con el Reloj
         if (autoDiscoveredPairingPayload != null) {
             Dialog(
@@ -1477,6 +1487,7 @@ private fun MobileSettingsScreen(
     onExportCsv: () -> Unit,
     onRequestDeleteData: () -> Unit,
     onCheckUpdates: () -> Unit,
+    onOpenWearUpdate: () -> Unit = {},
     onLogout: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -1506,7 +1517,7 @@ private fun MobileSettingsScreen(
         AmbientClinicalWash(
             washColor = washColor,
             isDark = colors.isDark,
-            height = 220.dp
+            height = 280.dp
         )
 
         Scaffold(
@@ -1706,6 +1717,15 @@ private fun MobileSettingsScreen(
                             title = "Buscar Actualizaciones",
                             subtitle = "Versión instalada v$currentAppVersion",
                             onClick = onCheckUpdates
+                        )
+
+                        SettingsDivider()
+
+                        SettingsNavigationRow(
+                            icon = Icons.Default.Watch,
+                            title = "Actualizar Reloj (Wear OS)",
+                            subtitle = "Enviar última versión por Bluetooth / Wi-Fi",
+                            onClick = onOpenWearUpdate
                         )
 
                         SettingsDivider()
@@ -3081,24 +3101,25 @@ private fun DashboardClinicalErrorBanner(
 private fun AmbientClinicalWash(
     washColor: Color,
     isDark: Boolean,
-    height: androidx.compose.ui.unit.Dp = 340.dp,
+    height: androidx.compose.ui.unit.Dp = 420.dp,
     modifier: Modifier = Modifier
 ) {
-    val topAlpha = if (isDark) 0.24f else 0.17f
+    val topAlpha = if (isDark) 0.28f else 0.20f
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
     ) {
-        val radius = maxOf(size.width, size.height) * 0.92f
+        val radius = maxOf(size.width, size.height) * 0.98f
         val brush = Brush.radialGradient(
             colorStops = arrayOf(
                 0.0f to washColor.copy(alpha = topAlpha),
-                0.45f to washColor.copy(alpha = topAlpha * 0.42f),
-                0.85f to Color.Transparent,
+                0.38f to washColor.copy(alpha = topAlpha * 0.56f),
+                0.72f to washColor.copy(alpha = topAlpha * 0.16f),
+                0.96f to Color.Transparent,
                 1.0f to Color.Transparent
             ),
-            center = Offset(size.width / 2f, -size.height * 0.05f),
+            center = Offset(size.width / 2f, size.height * 0.06f),
             radius = radius
         )
         drawRect(brush = brush)
@@ -3190,7 +3211,7 @@ private fun DashboardHeroSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp, bottom = 2.dp),
+            .padding(top = 14.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom
     ) {

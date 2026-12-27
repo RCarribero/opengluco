@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="false"
@@ -90,7 +91,26 @@
                     android:pathPrefix="/opengluco"
                     android:scheme="wear" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/opengluco"
+                    android:scheme="wear" />
+            </intent-filter>
         </service>
+
+        <!-- Pantalla de confirmacion de actualizacion OTA en Wear OS -->
+        <activity
+            android:name=".updater.WearUpdatePromptActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault" />
+
+        <!-- Receptor de resultado de sesion PackageInstaller -->
+        <receiver
+            android:name=".updater.WearApkInstallResultReceiver"
+            android:exported="false" />
 
         <!-- Servicio de Stream Continuo por Bluetooth RFCOMM con verificación estricta de MAC -->
         <service
