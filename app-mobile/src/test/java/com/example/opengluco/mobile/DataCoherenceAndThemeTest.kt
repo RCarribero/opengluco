@@ -120,20 +120,34 @@ class DataCoherenceAndThemeTest {
     }
 
     @Test
-    fun testChartDefaultsTo12Hours_andUsesThreeMinuteAggregation() {
+    fun testChartDefaultsTo8Hours_andUsesTenMinuteAggregation() {
+        assertEquals(
+            "DEFAULT_CHART_WINDOW_MS must be 10 minutes",
+            10 * 60 * 1000L,
+            com.example.opengluco.core.model.CgmCurveSmoother.DEFAULT_CHART_WINDOW_MS
+        )
         val dashboardFile = File("src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt")
         val content = dashboardFile.readText()
         assertTrue(
-            "selectedChartTimeframe must default to DashboardTimeframe.H12",
-            content.contains("selectedChartTimeframe by remember { mutableStateOf(DashboardTimeframe.H12) }")
+            "DashboardTimeframe must expose H8 (8h)",
+            content.contains("H8(\"8h\", 8)")
         )
         assertTrue(
-            "MobileGlucoseChart must default timeframe parameter to DashboardTimeframe.H12",
-            content.contains("timeframe: DashboardTimeframe = DashboardTimeframe.H12")
+            "selectedChartTimeframe must default to DashboardTimeframe.H8",
+            content.contains("selectedChartTimeframe by remember { mutableStateOf(DashboardTimeframe.H8) }")
         )
         assertTrue(
-            "MobileGlucoseChart must use aggregateByTimeWindow for 3-minute bucketing",
-            content.contains("CgmCurveSmoother.aggregateByTimeWindow(")
+            "MobileGlucoseChart must default timeframe parameter to DashboardTimeframe.H8",
+            content.contains("timeframe: DashboardTimeframe = DashboardTimeframe.H8")
+        )
+        assertTrue(
+            "DashboardChartCard must include DashboardTimeframe.H8 in ascendingTimeframes",
+            content.contains("DashboardTimeframe.H8,")
+        )
+        assertTrue(
+            "MobileGlucoseChart must use aggregateByTimeWindow with 10-minute default window",
+            content.contains("CgmCurveSmoother.aggregateByTimeWindow(") &&
+                content.contains("CgmCurveSmoother.DEFAULT_CHART_WINDOW_MS")
         )
     }
 

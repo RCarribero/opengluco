@@ -1,28 +1,28 @@
 # Graph Report - opengluco  (2026-12-29)
 
 ## Corpus Check
-- 161 files · ~143,838 words
+- 161 files · ~144,153 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 37 file(s) not represented in the graph (top: .xml 26, .bat 4, (none) 3)
 
 ## Summary
-- 2059 nodes · 5732 edges · 148 communities (73 shown, 75 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 112 edges (avg confidence: 0.89)
+- 2061 nodes · 5735 edges · 154 communities (73 shown, 81 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 113 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e476d0fb`
+- Built from commit: `2ec05d56`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- UpdateAvailableDialog
-- decodeQrFromImage
+- AppUpdateInstaller.kt
+- MobileAppNavigation
 - MobileAlarmNotificationHelper
 - UserPreferencesRepository
 - ClinicalReportsCalculatorTest
 - wear/MainActivity.kt
-- GlucoseUnit
+- MobileDualFloatingOrbs
 - WearBluetoothRfcommService.kt
 - MobileDashboardScreen
 - .decryptAesGcm
@@ -32,15 +32,14 @@
 - GlucoseMonitorForegroundService.kt
 - ResponsiveLayout.kt
 - OpenGluco Ecosystem
-- AlarmConfigSection.kt
-- .generateCsv
+- EmpiricalStressChallengeTest
 - E2ETier2BoundaryCornerCasesTest.kt
-- CgmCurveSmoother
+- WearDashboardScreen.kt
 - MobileLegalComplianceTest
 - ConnectionItem
-- GlucoseCarSession.kt
+- GlucoseComplicationService.kt
 - UserPreferencesRepository.kt
-- QrAuthHelper
+- QrAuthHelper.kt
 - QrPairingPayload
 - Test
 - OpenGlucoInterceptor
@@ -55,7 +54,7 @@
 - GlucoseTileService.kt
 - getClinicalStatusColor
 - LegalNoticeType
-- WearApkInstaller.kt
+- WearApkInstaller
 - DualFloatingOrbs
 - Reglas de Interfaz y Estandares Clinicos: OpenGluco Ecosystem
 - Acceptance Criteria
@@ -65,17 +64,18 @@
 - .purgeAllLocalData
 - 2. Test Tiers & Methodology
 - BRIEFING.md
-- QrAuthHelper.kt
+- ConfigurationDiagnosticsDialog.kt
 - E2ETier1FeatureCoverageTest
 - AlarmSeverity
 - Reglas de Proyecto: OpenGluco Ecosystem
-- DataCoherenceAndThemeTest
+- UserSettings
 - ClinicalReportsCalculator
 - bug_report.md
 - feature_request.md
 - Codigo de Conducta del Contribuyente
 - ConfigurationDiagnosticsDialog
-- build
+- GlucoseEventMarker
+- wearable
 - PULL_REQUEST_TEMPLATE.md
 - TEST_READY.md
 - WearStatDetailModal
@@ -85,59 +85,65 @@
 - workflows/graphify.md
 - WearSettingsScreen
 - AlarmSerializationSyncTest
-- WearLoginViewModel.kt
+- WearDashboardViewModel.kt
 - GlucoseAlarm
-- WearUpdateDialog
+- WearApkUpdateSender.kt
 - WearBluetoothSecurityTest
+- MobileDashboardScreen.kt
 - ClinicalReportsCalculator.kt
-- AlarmCreationDialog
+- GlucoseUnit
 - GlucoseAlarmWorker.kt
 - MetricPeriod
-- InstallOutcome
+- fillmaxwidth
 - Sistema de Diseno: OpenGluco (Minimalista Clinico)
-- OpenGlucoApiService
 - .decrypt
 - 4.2 Invariantes de Seguridad Implementadas en OpenGluco:
-- AppReleaseInfo
+- MobileLoginScreen.kt
 - [ADR-0001] Adopcion de Arquitectura Multi-Modulo con Nucleo Limpio Compartido
 - MobileGlucoseChart
-- QrScannerScreen
+- LocalGlucoseDatabase.kt
 - Test
-- mobile/MainActivity.kt
-- dispatchers
-- ReportsHubScreen
+- first
+- Dossier de Cumplimiento Normativo y Respaldo Legal: OpenGluco Ecosystem
 - file
-- OpenGlucoProvider.kt
+- dispatchers
 - AppUpdateRepository
 - EmpiricalStressChallengeTest.kt
-- OpenGluco Release Local y Wear OS OTA Runbook
+- WearUpdatePromptActivity
 - AutoTtsAlertManager
 - AlarmSoundType
 - LocalGlucoseDatabaseTest
 - app.js
-- json
+- AlarmSerializationSyncTest.kt
 - UnifiedSensorQualitySection
 - WearClinicalDesignAndSafetyTest
-- .updateAllWidgets
-- .testCombination_qrSync_encryption_csvExport
+- GlucoseWidgetUpdater.kt
+- .generateCsv
 - OpenGlucoRepository
-- WearLegalNoticeType
+- WearApkInstaller.kt
 - WearDashboardScreen
-- WearAuthMessageListenerService
+- WearAuthMessageListenerService.kt
 - WearGlucoseGauge
 - E2ETier4RealWorldScenariosTest.kt
+- QrAuthHelper
 - PatientListCarScreen.kt
-- mobile/ui/theme/Theme.kt
-- ModelSanityTest.kt
-- LibreWearTheme
+- build
+- .parseEpoch
+- WearApkInstallResultReceiver.kt
 - SensorDurationDialog
+- OpenGlucoRegion
+- coroutinescope
+- MobileAlarmSyncHelper.kt
+- WearUpdatePromptScreen
 - OpenGluco | Landing Page Interactiva 3D con Conmutador de Tema
+- TirCategory
+- ClinicalSparklineWithSensor
 - [ADR-0002] Persistencia Local Acumulativa de 90 Dias con DataStore y Deduplicacion
 - [ADR-0004] Blindaje Legal, Conformidad MDR/MDDS y Prohibicion Estricta de Emojis
 - write_adrs.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `GlucoseMeasurement` - 154 edges
+1. `GlucoseMeasurement` - 155 edges
 2. `UserPreferencesRepository` - 106 edges
 3. `GlucoseUnit` - 60 edges
 4. `SensorInfo` - 60 edges
@@ -149,8 +155,6 @@
 10. `MobileDashboardScreen()` - 39 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `1. App Movil (`app-mobile`)` --references--> `MobileDualFloatingOrbs()`  [INFERRED]
-  README.md → app-mobile/src/main/java/com/example/opengluco/mobile/ui/dashboard/components/MobileDualFloatingOrbs.kt
 - `2. Empaquetado y Verificacion Criptografica` --references--> `AppUpdateRepository`  [INFERRED]
   .agents/skills/opengluco-release-ota/SKILL.md → core/data/src/main/java/com/example/opengluco/core/data/AppUpdateRepository.kt
 - `Data Portability CSV Contract (`HealthDataExporter`)` --references--> `HealthDataExporter`  [INFERRED]
@@ -159,119 +163,105 @@
   PROJECT.md → core/data/src/main/java/com/example/opengluco/core/data/KeystoreCryptoHelper.kt
 - `4. Decision Elegida` --references--> `CgmCurveSmoother`  [INFERRED]
   docs/adr/0001-arquitectura-modular-compartida.md → core/model/src/main/java/com/example/opengluco/core/model/CgmCurveSmoother.kt
+- `2. App Movil (`app-mobile`)` --references--> `MobileSettingsScreen()`  [INFERRED]
+  AGENTS.md → app-mobile/src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt
 
 ## Import Cycles
 - None detected.
 
-## Communities (148 total, 75 thin omitted)
+## Communities (154 total, 81 thin omitted)
 
-### Community 1 - "decodeQrFromImage"
-Cohesion: 0.38
-Nodes (4): decodeQrFromImage(), rotateYUV420Degree180(), rotateYUV420Degree270(), rotateYUV420Degree90()
+### Community 0 - "AppUpdateInstaller.kt"
+Cohesion: 0.13
+Nodes (9): UpdateAvailableDialog(), AppUpdateInstaller, ChecksumMismatch, InstallOutcome, InvalidPackage, Launched, LaunchError, NeedsInstallPermission (+1 more)
+
+### Community 1 - "MobileAppNavigation"
+Cohesion: 0.17
+Nodes (8): MobileAppNavigation(), CameraPreview(), decodeQrFromImage(), QrScannerScreen(), rotateYUV420Degree180(), rotateYUV420Degree270(), rotateYUV420Degree90(), transferSessionToDevice()
 
 ### Community 2 - "MobileAlarmNotificationHelper"
-Cohesion: 0.12
-Nodes (3): AlarmDismissReceiver, MobileAlarmNotificationHelper, SensorExpirationAlert
+Cohesion: 0.09
+Nodes (4): MainActivity, AlarmDismissReceiver, MobileAlarmNotificationHelper, SensorExpirationAlert
 
 ### Community 5 - "wear/MainActivity.kt"
-Cohesion: 0.16
-Nodes (3): MainActivity, WearAppNavigation(), WearLoginScreen()
+Cohesion: 0.14
+Nodes (4): MainActivity, WearAppNavigation(), WearLoginScreen(), LibreWearTheme()
 
-### Community 6 - "GlucoseUnit"
-Cohesion: 0.15
-Nodes (8): MobileDualFloatingOrbs(), PatientHeaderChip(), PatientSelectorModal(), TargetRangeDialog(), HealthDataExporter, GlucoseUnit, MGDL, MMOL
+### Community 6 - "MobileDualFloatingOrbs"
+Cohesion: 0.29
+Nodes (5): MobileDualFloatingOrbs(), 1. App Movil (`app-mobile`), 2. App Reloj (`app-wear`), 3. App Coche (`app-auto`), Caracteristicas Principales
 
 ### Community 7 - "WearBluetoothRfcommService.kt"
 Cohesion: 0.11
 Nodes (5): WearBluetoothRfcommService, 1. Contexto y Declaracion del Problema, 2. Factores Decisivos (Decision Drivers), 3. Decision Elegida, [ADR-0003] Sincronizacion Dual Bluetooth RFCOMM y Google Play Services DataLayer
 
 ### Community 8 - "MobileDashboardScreen"
-Cohesion: 0.23
-Nodes (17): AmbientClinicalWash(), DailyStatItem(), DashboardChartCard(), DashboardClinicalErrorBanner(), DashboardSensorCard(), DashboardStatsCard(), MinimalStatColumn(), MobileDashboardScreen() (+9 more)
+Cohesion: 0.20
+Nodes (15): AmbientClinicalWash(), DailyStatItem(), DashboardClinicalErrorBanner(), DashboardStatsCard(), MinimalStatColumn(), MobileDashboardScreen(), MobileSettingsScreen(), SettingsDivider() (+7 more)
+
+### Community 10 - "SensorInfo"
+Cohesion: 0.09
+Nodes (3): 4. Persistencia, Telemetria Historica e Invariantes de Calculo (`core:data` & `core:model`), SensorInfo, ClinicalModelsTest
 
 ### Community 14 - "ResponsiveLayout.kt"
 Cohesion: 0.17
 Nodes (10): rememberResponsiveDimensions(), ResponsiveDimensions, WindowHeightClass, COMPACT, EXPANDED, MEDIUM, WindowWidthClass, COMPACT (+2 more)
 
 ### Community 15 - "OpenGluco Ecosystem"
-Cohesion: 0.06
-Nodes (34): 1. Resumen Ejecutivo del Dictamen Legal, 2.1 Permisos del Sistema Declarados en Manifiesto, 2.2 Auditoría de Almacenamiento y Cero Telemetría de Terceros, 2. Auditoría Técnica de Permisos, Accesos y Datos Registrados, 3.1 Derecho de Interoperabilidad e Ingeniería Inversa, 3.2 Titularidad del Paciente sobre sus Datos Biológicos y de Salud, 3.3 Reglamento Europeo de Datos (Data Act - Reglamento UE 2023/2854), 3.4 Derecho a la Portabilidad y Exención Doméstica (RGPD) (+26 more)
-
-### Community 16 - "AlarmConfigSection.kt"
-Cohesion: 0.05
-Nodes (7): ClinicalTheme, PatientSelectorChip(), WearSensorChip(), WearSparklineChart(), object@L73, WearLegalTexts, WearUpdatePromptActivity
-
-### Community 19 - "CgmCurveSmoother"
-Cohesion: 0.21
-Nodes (3): WidgetChartRenderer, CgmCurveSmoother, CubicBezierSegment
+Cohesion: 0.12
+Nodes (17): 1. Exencion de Dispositivo Medico (MDR UE 2017/745 y FDA MDDS 21 CFR 880.6310), 2. Aviso de Marcas y No Afiliacion, 3. Dossier de Conformidad Legal y Respaldo Normativo, Comandos Principales, Criptografia Hardware-Backed (AES-256-GCM), Descargos Legales y Regulatorios, Licencia, Modulos del Ecosistema (+9 more)
 
 ### Community 21 - "ConnectionItem"
-Cohesion: 0.38
-Nodes (10): ActiveSensorEntry, AuthTicket, BaseResponse, ConnectionItem, DeviceInfo, GraphData, LoginData, LoginRequest (+2 more)
-
-### Community 24 - "QrAuthHelper"
-Cohesion: 0.16
-Nodes (3): ClinicalProgressSpinner(), WearQrLoginScreen(), QrAuthHelper
+Cohesion: 0.24
+Nodes (11): ActiveSensorEntry, AuthTicket, BaseResponse, ConnectionItem, DeviceInfo, GraphData, LoginData, LoginRequest (+3 more)
 
 ### Community 25 - "QrPairingPayload"
 Cohesion: 0.24
-Nodes (4): QrEncryptedPayload, QrPairingPayload, QrSessionExchange, QrAuthModelsTest
+Nodes (7): QrDeviceType, ANDROID_AUTO, WEAR_OS, QrEncryptedPayload, QrPairingPayload, QrSessionExchange, QrAuthModelsTest
 
 ### Community 28 - "2.3. Perfil, Consentimientos y Reglas Regulatorias"
 Cohesion: 0.09
 Nodes (21): 1. Topología de Servidores y Puertas de Enlace (Gateways), 2.1. Autenticación y Gestión de Sesión, 2.2. Subida de Datos de Glucosa y Telemetría del Sensor (`POST api/measurements`), 2.3. Perfil, Consentimientos y Reglas Regulatorias, 2. Endpoints del Gateway Clínico Principal (`NumeraWebApi` en `/lsl/`), 3. Endpoints del CDN de Distribución (`fsll.freestyleserver.com`), 4. Endpoints de Consulta y Lectura (Ecosistema LibreLinkUp `/llu/`), 5. Cuadro Resumen de Cabeceras Requeridas (+13 more)
 
 ### Community 29 - "GlucoseDashboardCarScreen.kt"
-Cohesion: 0.18
-Nodes (6): AutoMobileSyncHelper, GlucoseDashboardCarScreen, onDestroy(), onStart(), onStop(), UserSettings
+Cohesion: 0.19
+Nodes (4): GlucoseDashboardCarScreen, onDestroy(), onStart(), onStop()
 
 ### Community 30 - "SensorLifecycleState"
-Cohesion: 0.16
-Nodes (14): Active, AuthExpired, ClinicalErrorType, Expired, Generic, lifecycleState(), NetworkError, None (+6 more)
+Cohesion: 0.15
+Nodes (15): DashboardSensorCard(), Active, AuthExpired, ClinicalErrorType, Expired, Generic, lifecycleState(), NetworkError (+7 more)
 
 ### Community 31 - "WearDashboardViewModel"
-Cohesion: 0.21
+Cohesion: 0.25
 Nodes (6): Error, Loading, NeedsLogin, Success, WearDashboardUiState, WearDashboardViewModel
 
 ### Community 33 - "MobileStatDetailModal"
 Cohesion: 0.24
 Nodes (8): DetailListContainer(), DetailModalType, GLUCOSE_STATS, NONE, SENSOR_INFO, TREND_INFO, MobileStatDetailModal(), StatRow()
 
-### Community 34 - "LocalGlucoseDatabase"
-Cohesion: 0.06
-Nodes (22): EmptyNotesState(), EventCategoryTile(), eventColor(), eventIcon(), EventNoteTimelineRow(), formatDayGroupHeader(), GlucoseEventDeleteDialog(), GlucoseEventEditorDialog() (+14 more)
-
 ### Community 35 - "getGlucoseValueColor"
-Cohesion: 0.29
-Nodes (4): ClinicalColorScheme, getClinicalStatusColor(), getGlucoseStatusColor(), getGlucoseValueColor()
+Cohesion: 0.20
+Nodes (6): PatientHeaderChip(), PatientSelectorModal(), ClinicalColorScheme, getClinicalStatusColor(), getGlucoseStatusColor(), getGlucoseValueColor()
 
 ### Community 37 - "QrLoginCarScreen.kt"
-Cohesion: 0.18
+Cohesion: 0.24
 Nodes (4): onDestroy(), onStart(), onStop(), QrLoginCarScreen
 
-### Community 38 - "GlucoseTileService.kt"
-Cohesion: 0.08
-Nodes (4): 3. App Reloj (`app-wear`), 3. Directrices Wear OS (`app-wear`), GlucoseComplicationService, GlucoseTileService
-
 ### Community 44 - "getClinicalStatusColor"
-Cohesion: 0.43
+Cohesion: 0.38
 Nodes (3): getClinicalStatusColor(), getGlucoseStatusColor(), WearSettingsAndDashboardContractTest
 
 ### Community 45 - "LegalNoticeType"
 Cohesion: 0.25
 Nodes (8): LegalNoticeDialog(), LegalNoticeType, DELETE_CONFIRMATION, MEDICAL_DISCLAIMER, NONE, PRIVACY_GDPR, TRADEMARKS, LegalSectionBox()
 
-### Community 46 - "WearApkInstaller.kt"
-Cohesion: 0.09
-Nodes (10): Error, NeedsInstallPermission, Ready, SessionCommitted, WearApkInstaller, WearInstallOutcome, WearOtaMetadata, WearReceiveResult (+2 more)
-
 ### Community 47 - "DualFloatingOrbs"
 Cohesion: 0.29
 Nodes (5): DualFloatingOrbs(), 3. Jerarquia y Distribucion Espacial en Wear OS, A. Esferas Flotantes Superiores (`DualFloatingOrbs`), B. Grafica Sparkline + Badge de Sensor, Especificaciones de Componentes:
 
 ### Community 48 - "Reglas de Interfaz y Estandares Clinicos: OpenGluco Ecosystem"
-Cohesion: 0.22
-Nodes (6): 1. Paleta de Colores y Tokens Clinicos Oficiales, 2. Directrices de Interfaz Movil (`app-mobile`), 4. Persistencia, Telemetria Historica e Invariantes de Calculo (`core:data` & `core:model`), 5. Invariantes de Telemetria y Formateo, Reglas de Interfaz y Estandares Clinicos: OpenGluco Ecosystem, Superficies OLED y Lienzo Unificado
+Cohesion: 0.33
+Nodes (5): 1. Paleta de Colores y Tokens Clinicos Oficiales, 2. Directrices de Interfaz Movil (`app-mobile`), 5. Invariantes de Telemetria y Formateo, Reglas de Interfaz y Estandares Clinicos: OpenGluco Ecosystem, Superficies OLED y Lienzo Unificado
 
 ### Community 49 - "Acceptance Criteria"
 Cohesion: 0.20
@@ -285,6 +275,10 @@ Nodes (9): 1. Reglas Innegociables del Proyecto, 2. Flujo de Trabajo para Contri
 Cohesion: 0.20
 Nodes (9): Acceptance Criteria, Initial Request — 2026-08-27T10:10:46Z, Paridad de Interfaces y Configuración Legal, Privacidad y Control de Datos, R1. Paridad de Configuración Legal y Avisos Normativos en Todas las Vistas, R2. Privacidad y Gestión de Datos de Salud (RGPD Art. 9, 17 y 20), R3. Invariantes de Interfaz y Sistema de Diseño Clínico, Requirements (+1 more)
 
+### Community 52 - "GlucoseMeasurement"
+Cohesion: 0.14
+Nodes (4): CgmCurveSmoother, CubicBezierSegment, GlucoseMeasurement, CgmCurveSmootherTest
+
 ### Community 53 - ".purgeAllLocalData"
 Cohesion: 0.15
 Nodes (11): Architecture, Code Layout, Cryptographic Contract (`KeystoreCryptoHelper`), Data Portability CSV Contract (`HealthDataExporter`), Feature Inventory, Interface Contracts, Legal & Regulatory String Constants, Milestones (+3 more)
@@ -297,17 +291,17 @@ Nodes (11): 1. Test Architecture Overview, 2. Test Tiers & Methodology, 3. Detai
 Cohesion: 0.25
 Nodes (7): Artifact Index, Key Constraints, Mission, My Identity, Project Status, User Context, Victory Audit Status
 
-### Community 56 - "QrAuthHelper.kt"
-Cohesion: 0.17
-Nodes (3): QrDeviceType, ANDROID_AUTO, WEAR_OS
-
 ### Community 58 - "AlarmSeverity"
-Cohesion: 0.16
+Cohesion: 0.18
 Nodes (5): WearAlarmNotificationHelper, AlarmSeverity, ALERT, INFORMATIVE, URGENT
 
 ### Community 59 - "Reglas de Proyecto: OpenGluco Ecosystem"
 Cohesion: 0.22
 Nodes (8): 1. Directrices de Interfaz y Tokens Clinicos, 2. App Movil (`app-mobile`), 4. Persistencia y Datos (`core:data`), 5. Invariantes de Telemetria y Formato, 6. Mencion a Abbott Laboratories y Blindaje Legal, 7. Arquitectura y Grafo de Conocimiento (Graphify), 8. Protocolo de Publicación y Actualizaciones OTA (Bajo Demanda), Reglas de Proyecto: OpenGluco Ecosystem
+
+### Community 61 - "ClinicalReportsCalculator"
+Cohesion: 0.19
+Nodes (6): MetricColumn(), ReportsHubScreen(), ReportUnifiedSection(), TirCategoryRow(), ClinicalReportsCalculator, HealthDataExporter
 
 ### Community 62 - "bug_report.md"
 Cohesion: 0.29
@@ -325,6 +319,10 @@ Nodes (5): Atribucion, Codigo de Conducta del Contribuyente, Nuestro Compromiso,
 Cohesion: 0.31
 Nodes (4): ConfigurationDiagnosticsDialog(), DiagnosticItemRow(), SystemDiagnosticsHelper, SystemDiagnosticsState
 
+### Community 66 - "GlucoseEventMarker"
+Cohesion: 0.16
+Nodes (18): EmptyNotesState(), EventCategoryTile(), eventColor(), eventIcon(), EventNoteTimelineRow(), formatDayGroupHeader(), GlucoseEventDeleteDialog(), GlucoseEventEditorDialog() (+10 more)
+
 ### Community 68 - "PULL_REQUEST_TEMPLATE.md"
 Cohesion: 0.40
 Nodes (4): Descripcion del Cambio, Lista de Verificacion de Calidad y Cumplimiento, Modulos Modificados, Tipo de Cambio
@@ -338,36 +336,40 @@ Cohesion: 0.22
 Nodes (7): DetailModalType, GLUCOSE_STATS, NONE, SENSOR_INFO, TREND_INFO, StatRow(), WearStatDetailModal()
 
 ### Community 75 - "WearSettingsScreen"
-Cohesion: 0.32
-Nodes (7): WearLegalNoticeDialog(), WearLegalSectionBox(), WearPassiveLegalFooter(), CompactActionRow(), CompactLegalChip(), CompactSettingsRow(), WearSettingsScreen()
+Cohesion: 0.18
+Nodes (13): WearLegalNoticeDialog(), WearLegalNoticeType, DELETE_CONFIRMATION, MEDICAL_DISCLAIMER, NONE, PRIVACY_GDPR, TRADEMARKS, WearLegalSectionBox() (+5 more)
 
-### Community 77 - "WearLoginViewModel.kt"
-Cohesion: 0.24
+### Community 77 - "WearDashboardViewModel.kt"
+Cohesion: 0.14
 Nodes (6): Error, Idle, Loading, Success, WearLoginUiState, WearLoginViewModel
 
 ### Community 78 - "GlucoseAlarm"
 Cohesion: 0.25
 Nodes (4): AlarmEvaluator, AlarmEvaluatorTest, AlarmEvaluationResult, GlucoseAlarm
 
-### Community 79 - "WearUpdateDialog"
-Cohesion: 0.18
-Nodes (5): 4. Despliegue por ADB Inalambrico y Auditoria OTA en Wear OS, WatchOtaStatus, WearUpdateDialog(), ConnectedWatchNode, WearApkUpdateSender
+### Community 79 - "WearApkUpdateSender.kt"
+Cohesion: 0.15
+Nodes (4): WatchOtaStatus, WearUpdateDialog(), ConnectedWatchNode, WearApkUpdateSender
 
 ### Community 85 - "ClinicalReportsCalculator.kt"
-Cohesion: 0.10
-Nodes (23): AverageGlucoseReport, DailyGraphDaySummary, DailyGraphReport, DailyPatternsReport, DataQualityReport, EstimatedA1cReport, HourlyPercentile, LowGlucoseEvent (+15 more)
+Cohesion: 0.14
+Nodes (17): AverageGlucoseReport, DailyGraphDaySummary, DailyGraphReport, DailyPatternsReport, DataQualityReport, EstimatedA1cReport, HourlyPercentile, LowGlucoseEvent (+9 more)
 
-### Community 86 - "AlarmCreationDialog"
-Cohesion: 0.23
-Nodes (9): AlarmConfigSection(), AlarmCreationDialog(), AlarmGroupSection(), AlarmSoundPickerSheet(), AlarmUnifiedRow(), ClinicalRangeSummaryStrip(), copyCustomAudioToInternalStorage(), getFileNameFromUri() (+1 more)
+### Community 86 - "GlucoseUnit"
+Cohesion: 0.19
+Nodes (12): AlarmConfigSection(), AlarmCreationDialog(), AlarmGroupSection(), AlarmSoundPickerSheet(), AlarmUnifiedRow(), ClinicalRangeSummaryStrip(), copyCustomAudioToInternalStorage(), getFileNameFromUri() (+4 more)
+
+### Community 87 - "GlucoseAlarmWorker.kt"
+Cohesion: 0.19
+Nodes (3): GlucoseAlarmWorker, WearGlucoseSyncWorker, withCustomDuration()
 
 ### Community 88 - "MetricPeriod"
 Cohesion: 0.40
 Nodes (5): MetricPeriod, DAY, MONTH, THREE_MONTHS, WEEK
 
-### Community 89 - "InstallOutcome"
-Cohesion: 0.25
-Nodes (7): ChecksumMismatch, InstallOutcome, InvalidPackage, Launched, LaunchError, NeedsInstallPermission, SignatureMismatch
+### Community 89 - "fillmaxwidth"
+Cohesion: 0.15
+Nodes (3): WearSensorChip(), WearSparklineChart(), object@L73
 
 ### Community 90 - "Sistema de Diseno: OpenGluco (Minimalista Clinico)"
 Cohesion: 0.20
@@ -382,68 +384,72 @@ Cohesion: 0.20
 Nodes (9): 1. Contexto y Declaracion del Problema, 2. Factores Decisivos (Decision Drivers), 3. Opciones Consideradas, 4. Decision Elegida, 5. Consecuencias y Compromisos (Trade-offs), 6. Reglas de Validacion y Cumplimiento (Enforcement), [ADR-0001] Adopcion de Arquitectura Multi-Modulo con Nucleo Limpio Compartido, Consecuencias Negativas / Riesgos Asumidos: (+1 more)
 
 ### Community 96 - "MobileGlucoseChart"
-Cohesion: 0.15
-Nodes (11): clinicalStatusLabel(), DashboardHeroSection(), DashboardTimeframe, H1, H12, H2, H24, H6 (+3 more)
-
-### Community 97 - "QrScannerScreen"
-Cohesion: 0.47
-Nodes (3): CameraPreview(), QrScannerScreen(), transferSessionToDevice()
-
-### Community 99 - "mobile/MainActivity.kt"
-Cohesion: 0.17
-Nodes (3): MainActivity, MobileAppNavigation(), MobileLoginScreen()
-
-### Community 100 - "dispatchers"
 Cohesion: 0.12
-Nodes (3): BootReceiver, MobileWearableMessageListenerService, MobilePairingHelper
+Nodes (14): GlucoseEventNotesMenuButton(), clinicalStatusLabel(), DashboardChartCard(), DashboardHeroSection(), DashboardTimeframe, H1, H12, H2 (+6 more)
 
-### Community 101 - "ReportsHubScreen"
-Cohesion: 0.48
-Nodes (4): MetricColumn(), ReportsHubScreen(), ReportUnifiedSection(), TirCategoryRow()
+### Community 100 - "first"
+Cohesion: 0.18
+Nodes (3): AutoMobileSyncHelper, GlucoseCarSession, MobileWearableMessageListenerService
+
+### Community 101 - "Dossier de Cumplimiento Normativo y Respaldo Legal: OpenGluco Ecosystem"
+Cohesion: 0.13
+Nodes (13): 1. Resumen Ejecutivo del Dictamen Legal, 2.1 Permisos del Sistema Declarados en Manifiesto, 2.2 Auditoría de Almacenamiento y Cero Telemetría de Terceros, 2. Auditoría Técnica de Permisos, Accesos y Datos Registrados, 3.1 Derecho de Interoperabilidad e Ingeniería Inversa, 3.2 Titularidad del Paciente sobre sus Datos Biológicos y de Salud, 3.3 Reglamento Europeo de Datos (Data Act - Reglamento UE 2023/2854), 3.4 Derecho a la Portabilidad y Exención Doméstica (RGPD) (+5 more)
 
 ### Community 104 - "AppUpdateRepository"
-Cohesion: 0.29
-Nodes (3): Guardrails Obligatorios, Protocolo de Publicacion y Actualizaciones OTA (Bajo Demanda), AppUpdateRepository
+Cohesion: 0.15
+Nodes (4): Guardrails Obligatorios, Protocolo de Publicacion y Actualizaciones OTA (Bajo Demanda), AppUpdateRepository, AppReleaseInfo
 
-### Community 106 - "OpenGluco Release Local y Wear OS OTA Runbook"
-Cohesion: 0.33
-Nodes (5): 0. Gate Previo, 1. Tests Unitarios y Compilacion Firmada Local (Windows PowerShell 5.1), 2. Empaquetado y Verificacion Criptografica, 3. Git y Publicacion en GitHub Releases, OpenGluco Release Local y Wear OS OTA Runbook
+### Community 106 - "WearUpdatePromptActivity"
+Cohesion: 0.18
+Nodes (7): 0. Gate Previo, 1. Tests Unitarios y Compilacion Firmada Local (Windows PowerShell 5.1), 2. Empaquetado y Verificacion Criptografica, 3. Git y Publicacion en GitHub Releases, 4. Despliegue por ADB Inalambrico y Auditoria OTA en Wear OS, OpenGluco Release Local y Wear OS OTA Runbook, WearUpdatePromptActivity
 
 ### Community 109 - "AlarmSoundType"
-Cohesion: 0.08
-Nodes (23): MobileAlarmSyncHelper, AlarmCooldown, MIN_1, MIN_10, MIN_15, MIN_2, MIN_3, MIN_30 (+15 more)
+Cohesion: 0.09
+Nodes (22): AlarmCooldown, MIN_1, MIN_10, MIN_15, MIN_2, MIN_3, MIN_30, MIN_4 (+14 more)
 
 ### Community 111 - "app.js"
 Cohesion: 0.17
 Nodes (35): bindAutoEvents(), bindDashboardEvents(), bindLoginEvents(), bindQrEvents(), bindReportsEvents(), bindSettingsEvents(), bindWearEvents(), closeModal() (+27 more)
 
+### Community 112 - "AlarmSerializationSyncTest.kt"
+Cohesion: 0.14
+Nodes (3): GlucoseDashboardLegalTest, AppUpdateRepositoryTest, ModelSanityTest
+
 ### Community 113 - "UnifiedSensorQualitySection"
 Cohesion: 0.80
 Nodes (3): DataQualityStatusCard(), QualityMetric(), UnifiedSensorQualitySection()
 
-### Community 115 - ".updateAllWidgets"
-Cohesion: 0.15
-Nodes (3): GlucoseChartWidgetProvider, GlucoseCompactWidgetProvider, GlucoseWidgetUpdater
+### Community 115 - "GlucoseWidgetUpdater.kt"
+Cohesion: 0.06
+Nodes (5): GlucoseCarAppService, GlucoseChartWidgetProvider, GlucoseCompactWidgetProvider, GlucoseWidgetUpdater, WidgetChartRenderer
 
 ### Community 117 - "OpenGlucoRepository"
-Cohesion: 0.13
-Nodes (10): AuthExpiredException, NetworkException, OpenGlucoRegion, AP, DE, EU, FR, JP (+2 more)
+Cohesion: 0.20
+Nodes (3): AuthExpiredException, NetworkException, OpenGlucoRepository
 
-### Community 118 - "WearLegalNoticeType"
-Cohesion: 0.33
-Nodes (6): WearLegalNoticeType, DELETE_CONFIRMATION, MEDICAL_DISCLAIMER, NONE, PRIVACY_GDPR, TRADEMARKS
+### Community 118 - "WearApkInstaller.kt"
+Cohesion: 0.16
+Nodes (7): Error, NeedsInstallPermission, Ready, SessionCommitted, WearInstallOutcome, WearOtaMetadata, WearReceiveResult
 
 ### Community 120 - "WearDashboardScreen"
-Cohesion: 0.21
-Nodes (6): ClinicalSparklineWithSensor(), object@L150, WearDashboardScreen(), WearQuickSummaryStrip(), WearSummaryItem(), WearUnifiedGlucoseHero()
+Cohesion: 0.43
+Nodes (4): WearDashboardScreen(), WearQuickSummaryStrip(), WearSummaryItem(), WearUnifiedGlucoseHero()
 
 ### Community 140 - "SensorDurationDialog"
 Cohesion: 0.83
 Nodes (3): DurationOption, DurationOptionRow(), SensorDurationDialog()
 
+### Community 144 - "OpenGlucoRegion"
+Cohesion: 0.25
+Nodes (7): OpenGlucoRegion, AP, DE, EU, FR, JP, US
+
 ### Community 148 - "OpenGluco | Landing Page Interactiva 3D con Conmutador de Tema"
 Cohesion: 0.40
 Nodes (4): Archivos, Novedades Principales, OpenGluco | Landing Page Interactiva 3D con Conmutador de Tema, Visualización
+
+### Community 149 - "TirCategory"
+Cohesion: 0.33
+Nodes (6): TirCategory, HIGH, IN_RANGE, LOW, VERY_HIGH, VERY_LOW
 
 ### Community 159 - "[ADR-0002] Persistencia Local Acumulativa de 90 Dias con DataStore y Deduplicacion"
 Cohesion: 0.29
@@ -458,24 +464,24 @@ Cohesion: 0.33
 Nodes (3): docsDir, fs, path
 
 ## Knowledge Gaps
-- **247 isolated node(s):** `H24`, `H12`, `H6`, `H2`, `H1` (+242 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 529 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **75 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **248 isolated node(s):** `H24`, `H12`, `H8`, `H6`, `H2` (+243 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 530 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **81 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GlucoseMeasurement` connect `GlucoseMeasurement` to `UserPreferencesRepository`, `ClinicalReportsCalculatorTest`, `ModelSanityTest.kt`, `GlucoseUnit`, `WearBluetoothRfcommService.kt`, `MobileDashboardScreen`, `SensorInfo`, `OpenGlucoRepository.kt`, `GlucoseMonitorForegroundService.kt`, `AlarmConfigSection.kt`, `.generateCsv`, `E2ETier2BoundaryCornerCasesTest.kt`, `CgmCurveSmoother`, `ConnectionItem`, `UserPreferencesRepository.kt`, `GlucoseDashboardCarScreen.kt`, `WearDashboardViewModel`, `LocalGlucoseDatabase`, `DualFloatingOrbs`, `.purgeAllLocalData`, `QrAuthHelper.kt`, `E2ETier1FeatureCoverageTest`, `DataCoherenceAndThemeTest`, `ClinicalReportsCalculator`, `HealthDataExporter.kt`, `WearBluetoothSecurityTest`, `MobileDashboardScreen.kt`, `ClinicalReportsCalculator.kt`, `OpenGlucoApiService`, `MobileGlucoseChart`, `dispatchers`, `ReportsHubScreen`, `EmpiricalStressChallengeTest.kt`, `LocalGlucoseDatabaseTest`, `json`, `UnifiedSensorQualitySection`, `.updateAllWidgets`, `.testCombination_qrSync_encryption_csvExport`, `WearDashboardScreen`, `.getHistoricalReadingsList`, `WearGlucoseGauge`, `E2ETier4RealWorldScenariosTest.kt`?**
-  _High betweenness centrality (0.191) - this node is a cross-community bridge._
-- **Why does `UserPreferencesRepository` connect `UserPreferencesRepository` to `wear/MainActivity.kt`, `WearBluetoothRfcommService.kt`, `MobileDashboardScreen`, `GlucoseMonitorForegroundService.kt`, `AlarmConfigSection.kt`, `GlucoseCarSession.kt`, `UserPreferencesRepository.kt`, `QrAuthHelper`, `GlucoseDashboardCarScreen.kt`, `WearDashboardViewModel`, `LocalGlucoseDatabase`, `QrLoginCarScreen.kt`, `GlucoseTileService.kt`, `Reglas de Interfaz y Estandares Clinicos: OpenGluco Ecosystem`, `.purgeAllLocalData`, `AlarmSeverity`, `Reglas de Proyecto: OpenGluco Ecosystem`, `DataCoherenceAndThemeTest`, `WearSettingsScreen`, `WearLoginViewModel.kt`, `MobileDashboardScreen.kt`, `ClinicalReportsCalculator.kt`, `GlucoseAlarmWorker.kt`, `.decrypt`, `mobile/MainActivity.kt`, `dispatchers`, `ReportsHubScreen`, `OpenGlucoProvider.kt`, `EmpiricalStressChallengeTest.kt`, `.updateAllWidgets`, `.getHistoricalReadingsList`?**
-  _High betweenness centrality (0.154) - this node is a cross-community bridge._
-- **Why does `SensorInfo` connect `SensorInfo` to `UserPreferencesRepository`, `ClinicalReportsCalculatorTest`, `OpenGlucoRepository.kt`, `SensorDurationDialog`, `GlucoseMonitorForegroundService.kt`, `AlarmConfigSection.kt`, `.generateCsv`, `E2ETier2BoundaryCornerCasesTest.kt`, `ConnectionItem`, `UserPreferencesRepository.kt`, `SensorLifecycleState`, `WearDashboardViewModel`, `Reglas de Interfaz y Estandares Clinicos: OpenGluco Ecosystem`, `GlucoseMeasurement`, `QrAuthHelper.kt`, `Reglas de Proyecto: OpenGluco Ecosystem`, `ClinicalReportsCalculator`, `ClinicalReportsCalculator.kt`, `dispatchers`, `EmpiricalStressChallengeTest.kt`, `json`, `UnifiedSensorQualitySection`, `WearDashboardScreen`, `E2ETier4RealWorldScenariosTest.kt`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
-- **Are the 26 inferred relationships involving `GlucoseMeasurement` (e.g. with `.testAggregateByTimeWindow_averagesThreeMinuteClockBucketsAndRemovesSawtooth()` and `.testAggregateByTimeWindow_deduplicatesAndHandlesTwoPointsInSameSlot()`) actually correct?**
-  _`GlucoseMeasurement` has 26 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `GlucoseMeasurement` connect `GlucoseMeasurement` to `UserPreferencesRepository`, `ClinicalReportsCalculatorTest`, `MobileDualFloatingOrbs`, `WearBluetoothRfcommService.kt`, `MobileDashboardScreen`, `SensorInfo`, `OpenGlucoRepository.kt`, `GlucoseMonitorForegroundService.kt`, `AlarmConfigSection.kt`, `EmpiricalStressChallengeTest`, `E2ETier2BoundaryCornerCasesTest.kt`, `WearDashboardScreen.kt`, `ConnectionItem`, `ClinicalSparklineWithSensor`, `UserPreferencesRepository.kt`, `GlucoseDashboardCarScreen.kt`, `WearDashboardViewModel`, `LocalGlucoseDatabase`, `DualFloatingOrbs`, `.purgeAllLocalData`, `E2ETier1FeatureCoverageTest`, `UserSettings`, `ClinicalReportsCalculator`, `WearDashboardViewModel.kt`, `WearBluetoothSecurityTest`, `MobileDashboardScreen.kt`, `ClinicalReportsCalculator.kt`, `fillmaxwidth`, `MobileGlucoseChart`, `LocalGlucoseDatabase.kt`, `first`, `EmpiricalStressChallengeTest.kt`, `LocalGlucoseDatabaseTest`, `AlarmSerializationSyncTest.kt`, `UnifiedSensorQualitySection`, `GlucoseWidgetUpdater.kt`, `.generateCsv`, `OpenGlucoRepository`, `WearDashboardScreen`, `.getHistoricalReadingsList`, `WearGlucoseGauge`, `E2ETier4RealWorldScenariosTest.kt`?**
+  _High betweenness centrality (0.225) - this node is a cross-community bridge._
+- **Why does `UserPreferencesRepository` connect `UserPreferencesRepository` to `MobileAppNavigation`, `MobileAlarmNotificationHelper`, `wear/MainActivity.kt`, `WearBluetoothRfcommService.kt`, `MobileDashboardScreen`, `SensorInfo`, `GlucoseMonitorForegroundService.kt`, `AlarmConfigSection.kt`, `coroutinescope`, `WearDashboardScreen.kt`, `GlucoseComplicationService.kt`, `UserPreferencesRepository.kt`, `QrAuthHelper.kt`, `GlucoseDashboardCarScreen.kt`, `WearDashboardViewModel`, `LocalGlucoseDatabase`, `QrLoginCarScreen.kt`, `GlucoseTileService.kt`, `.purgeAllLocalData`, `Reglas de Proyecto: OpenGluco Ecosystem`, `UserSettings`, `ClinicalReportsCalculator`, `GlucoseEventMarker`, `WearSettingsScreen`, `WearDashboardViewModel.kt`, `MobileDashboardScreen.kt`, `ClinicalReportsCalculator.kt`, `GlucoseUnit`, `GlucoseAlarmWorker.kt`, `WearQrLoginScreen.kt`, `.decrypt`, `MobileLoginScreen.kt`, `LocalGlucoseDatabase.kt`, `QrScannerScreen.kt`, `first`, `dispatchers`, `EmpiricalStressChallengeTest.kt`, `GlucoseWidgetUpdater.kt`, `.getHistoricalReadingsList`, `WearAuthMessageListenerService.kt`?**
+  _High betweenness centrality (0.146) - this node is a cross-community bridge._
+- **Why does `GlucoseUnit` connect `GlucoseUnit` to `MobileDualFloatingOrbs`, `MobileDashboardScreen`, `AlarmConfigSection.kt`, `E2ETier2BoundaryCornerCasesTest.kt`, `WearDashboardScreen.kt`, `GlucoseComplicationService.kt`, `ClinicalSparklineWithSensor`, `UserPreferencesRepository.kt`, `GlucoseDashboardCarScreen.kt`, `WearDashboardViewModel`, `MobileStatDetailModal`, `getGlucoseValueColor`, `GlucoseTileService.kt`, `DualFloatingOrbs`, `ConfigurationDiagnosticsDialog.kt`, `E2ETier1FeatureCoverageTest`, `UserSettings`, `ClinicalReportsCalculator`, `WearStatDetailModal`, `WearDashboardViewModel.kt`, `MobileDashboardScreen.kt`, `MobileGlucoseChart`, `first`, `EmpiricalStressChallengeTest.kt`, `GlucoseWidgetUpdater.kt`, `.generateCsv`, `WearDashboardScreen`, `WearGlucoseGauge`, `E2ETier4RealWorldScenariosTest.kt`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+- **Are the 27 inferred relationships involving `GlucoseMeasurement` (e.g. with `.testAggregateByTimeWindow_averagesCustomThreeMinuteClockBuckets()` and `.testAggregateByTimeWindow_deduplicatesAndHandlesTwoPointsInSameSlot()`) actually correct?**
+  _`GlucoseMeasurement` has 27 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 2 inferred relationships involving `UserPreferencesRepository` (e.g. with `4. Persistencia y Datos (`core:data`)` and `4. Persistencia, Telemetria Historica e Invariantes de Calculo (`core:data` & `core:model`)`) actually correct?**
   _`UserPreferencesRepository` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 16 inferred relationships involving `SensorInfo` (e.g. with `4. Persistencia y Datos (`core:data`)` and `2. Directrices de Interfaz Movil (`app-mobile`)`) actually correct?**
   _`SensorInfo` has 16 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `H24`, `H12`, `H6` to the rest of the system?**
-  _247 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `H24`, `H12`, `H8` to the rest of the system?**
+  _248 weakly-connected nodes found - possible documentation gaps or missing edges._

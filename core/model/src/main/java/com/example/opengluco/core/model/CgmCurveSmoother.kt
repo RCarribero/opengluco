@@ -9,6 +9,9 @@ import kotlin.math.abs
  */
 object CgmCurveSmoother {
 
+    /** Ventana de agregacion visual por defecto para las graficas CGM (10 minutos). */
+    const val DEFAULT_CHART_WINDOW_MS: Long = 10 * 60 * 1000L
+
     /**
      * Consolida y deduplica lecturas temporales para evitar cúmulos de mediciones
      * en intervalos menores a [minBucketMs] (por defecto 3 minutos).
@@ -94,7 +97,7 @@ object CgmCurveSmoother {
     }
 
     /**
-     * Agrupa lecturas en ventanas fijas alineadas al reloj de [windowMs] (por defecto 3 minutos)
+     * Agrupa lecturas en ventanas fijas alineadas al reloj de [windowMs] (por defecto 10 minutos)
      * calculando la media aritmetica de los registros dentro de cada ventana para eliminar los
      * dientes de sierra del muestreo minuto a minuto sin desplazar la curva en cada refresco.
      *
@@ -105,7 +108,7 @@ object CgmCurveSmoother {
      */
     fun aggregateByTimeWindow(
         readings: List<GlucoseMeasurement>,
-        windowMs: Long = 3 * 60 * 1000L,
+        windowMs: Long = DEFAULT_CHART_WINDOW_MS,
         preserveLatestExact: Boolean = true
     ): List<GlucoseMeasurement> {
         if (readings.isEmpty()) return emptyList()

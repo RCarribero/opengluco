@@ -134,7 +134,43 @@ class CgmCurveSmootherTest {
     }
 
     @Test
-    fun testAggregateByTimeWindow_averagesThreeMinuteClockBucketsAndRemovesSawtooth() {
+    fun testAggregateByTimeWindow_defaultsToTenMinuteClockBucketsAndRemovesSawtooth() {
+        assertEquals(10 * 60 * 1000L, CgmCurveSmoother.DEFAULT_CHART_WINDOW_MS)
+
+        val readings = listOf(
+            // Slot 10:00..10:09 -> media = (110 + 118 + 111 + 117) / 4 = 114.0
+            GlucoseMeasurement(valueInMgPerDl = 110.0, timestamp = "8/27/2026 10:00:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 118.0, timestamp = "8/27/2026 10:03:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 111.0, timestamp = "8/27/2026 10:06:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 117.0, timestamp = "8/27/2026 10:09:00 AM"),
+            // Slot 10:10..10:19 -> media = (120 + 128 + 124) / 3 = 124.0
+            GlucoseMeasurement(valueInMgPerDl = 120.0, timestamp = "8/27/2026 10:10:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 128.0, timestamp = "8/27/2026 10:15:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 124.0, timestamp = "8/27/2026 10:19:00 AM"),
+            // Slot 10:20..10:29 -> media = (130 + 136 + 133) / 3 = 133.0, ultima en vivo = 133.0 (o 139.0)
+            GlucoseMeasurement(valueInMgPerDl = 130.0, timestamp = "8/27/2026 10:20:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 136.0, timestamp = "8/27/2026 10:24:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 139.0, timestamp = "8/27/2026 10:28:00 AM")
+        )
+
+        val aggExactTip = CgmCurveSmoother.aggregateByTimeWindow(readings, preserveLatestExact = true)
+        assertEquals(3, aggExactTip.size)
+        assertEquals(114.0, aggExactTip[0].numericValue, 0.001)
+        assertEquals("8/27/2026 10:09:00 AM", aggExactTip[0].timestamp)
+        assertEquals(124.0, aggExactTip[1].numericValue, 0.001)
+        assertEquals("8/27/2026 10:19:00 AM", aggExactTip[1].timestamp)
+        assertEquals(139.0, aggExactTip[2].numericValue, 0.001)
+        assertEquals("8/27/2026 10:28:00 AM", aggExactTip[2].timestamp)
+
+        val aggMeanTip = CgmCurveSmoother.aggregateByTimeWindow(readings, preserveLatestExact = false)
+        assertEquals(3, aggMeanTip.size)
+        assertEquals(114.0, aggMeanTip[0].numericValue, 0.001)
+        assertEquals(124.0, aggMeanTip[1].numericValue, 0.001)
+        assertEquals((130.0 + 136.0 + 139.0) / 3.0, aggMeanTip[2].numericValue, 0.001)
+    }
+
+    @Test
+    fun testAggregateByTimeWindow_averagesCustomThreeMinuteClockBuckets() {
         val readings = listOf(
             GlucoseMeasurement(valueInMgPerDl = 110.0, timestamp = "8/27/2026 10:00:00 AM"),
             GlucoseMeasurement(valueInMgPerDl = 116.0, timestamp = "8/27/2026 10:01:00 AM"),
@@ -147,7 +183,11 @@ class CgmCurveSmootherTest {
             GlucoseMeasurement(valueInMgPerDl = 115.0, timestamp = "8/27/2026 10:08:00 AM")
         )
 
-        val aggExactTip = CgmCurveSmoother.aggregateByTimeWindow(readings, preserveLatestExact = true)
+        val aggExactTip = CgmCurveSmoother.aggregateByTimeWindow(
+            readings = readings,
+            windowMs = 3 * 60 * 1000L,
+            preserveLatestExact = true
+        )
         assertEquals(3, aggExactTip.size)
         assertEquals(112.0, aggExactTip[0].numericValue, 0.001)
         assertEquals("8/27/2026 10:02:00 AM", aggExactTip[0].timestamp)
@@ -156,7 +196,11 @@ class CgmCurveSmootherTest {
         assertEquals(115.0, aggExactTip[2].numericValue, 0.001)
         assertEquals("8/27/2026 10:08:00 AM", aggExactTip[2].timestamp)
 
-        val aggMeanTip = CgmCurveSmoother.aggregateByTimeWindow(readings, preserveLatestExact = false)
+        val aggMeanTip = CgmCurveSmoother.aggregateByTimeWindow(
+            readings = readings,
+            windowMs = 3 * 60 * 1000L,
+            preserveLatestExact = false
+        )
         assertEquals(3, aggMeanTip.size)
         assertEquals(112.0, aggMeanTip[0].numericValue, 0.001)
         assertEquals(114.0, aggMeanTip[1].numericValue, 0.001)

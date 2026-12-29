@@ -83,7 +83,7 @@ fun ClinicalSparklineWithSensor(
             val validPoints = remember(history) {
                 val aggregated = com.example.opengluco.core.model.CgmCurveSmoother.aggregateByTimeWindow(
                     readings = history,
-                    windowMs = 3 * 60 * 1000L,
+                    windowMs = com.example.opengluco.core.model.CgmCurveSmoother.DEFAULT_CHART_WINDOW_MS,
                     preserveLatestExact = true
                 )
                 val list = ArrayList<Double>(aggregated.size)

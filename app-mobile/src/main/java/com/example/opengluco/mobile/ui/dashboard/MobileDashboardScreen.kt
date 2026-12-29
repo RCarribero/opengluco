@@ -183,6 +183,7 @@ import kotlin.math.roundToInt
 enum class DashboardTimeframe(val label: String, val hours: Int) {
     H24("24h", 24),
     H12("12h", 12),
+    H8("8h", 8),
     H6("6h", 6),
     H2("2h", 2),
     H1("1h", 1);
@@ -222,7 +223,7 @@ fun MobileDashboardScreen(
     var showAlarmsManagementDialog by remember { mutableStateOf(false) }
     var currentSensor by remember { mutableStateOf<com.example.opengluco.core.model.SensorInfo?>(preferencesRepository.getCachedSensorSync(null)) }
     var rawSensorState by remember { mutableStateOf<com.example.opengluco.core.model.SensorInfo?>(preferencesRepository.getCachedSensorSync(null)) }
-    var selectedChartTimeframe by remember { mutableStateOf(DashboardTimeframe.H12) }
+    var selectedChartTimeframe by remember { mutableStateOf(DashboardTimeframe.H8) }
     var showTargetRangeDialog by remember { mutableStateOf(false) }
     var showSensorDurationDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -603,7 +604,7 @@ fun MobileDashboardScreen(
         result
     }
 
-    // Filtrado de historial según el intervalo temporal seleccionado (1h, 2h, 6h, 12h, 24h) en O(log N)
+    // Filtrado de historial según el intervalo temporal seleccionado (1h, 2h, 6h, 8h, 12h, 24h) en O(log N)
     val chartHistory = remember(combinedHistory, selectedChartTimeframe) {
         if (combinedHistory.isEmpty()) return@remember emptyList()
         val maxEpoch = maxOf(System.currentTimeMillis(), combinedHistory.last().getEpochMillis())
@@ -2392,7 +2393,7 @@ private fun formatChartTime(raw: String?): String {
 @Composable
 fun MobileGlucoseChart(
     history: List<GlucoseMeasurement>,
-    timeframe: DashboardTimeframe = DashboardTimeframe.H12,
+    timeframe: DashboardTimeframe = DashboardTimeframe.H8,
     targetLow: Int = 70,
     targetHigh: Int = 180,
     alarms: List<GlucoseAlarm> = emptyList(),
@@ -2408,12 +2409,12 @@ fun MobileGlucoseChart(
     val colors = ClinicalTheme.colors
     val haptic = LocalHapticFeedback.current
 
-    // Agrupar lecturas en ventanas alineadas de 3 minutos (media aritmetica por ventana,
+    // Agrupar lecturas en ventanas alineadas de 10 minutos (media aritmetica por ventana,
     // preservando exacta la ultima lectura en vivo) para eliminar dientes de sierra del muestreo 1 min.
     val validMeasurements = remember(history) {
         com.example.opengluco.core.model.CgmCurveSmoother.aggregateByTimeWindow(
             readings = history,
-            windowMs = 3 * 60 * 1000L,
+            windowMs = com.example.opengluco.core.model.CgmCurveSmoother.DEFAULT_CHART_WINDOW_MS,
             preserveLatestExact = true
         )
     }
@@ -3412,6 +3413,7 @@ private fun DashboardChartCard(
             DashboardTimeframe.H1,
             DashboardTimeframe.H2,
             DashboardTimeframe.H6,
+            DashboardTimeframe.H8,
             DashboardTimeframe.H12,
             DashboardTimeframe.H24
         )
@@ -3454,7 +3456,10 @@ private fun DashboardChartCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(1.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ascendingTimeframes.forEach { tf ->
@@ -3464,7 +3469,7 @@ private fun DashboardChartCard(
                             .clip(RoundedCornerShape(50))
                             .background(if (isSelected) colors.surfaceElevated else Color.Transparent)
                             .clickable { onSelectTimeframe(tf) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                            .padding(horizontal = 6.5.dp, vertical = 5.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
