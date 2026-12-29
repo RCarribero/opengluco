@@ -3,10 +3,9 @@ package com.example.opengluco.wear.ui.dashboard.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -15,6 +14,7 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
 import com.example.opengluco.core.model.SensorInfo
+import com.example.opengluco.wear.R
 import com.example.opengluco.wear.ui.theme.GlucoseInRange
 import com.example.opengluco.wear.ui.theme.GlucoseLow
 import com.example.opengluco.wear.ui.theme.WearSurface
@@ -43,7 +43,7 @@ fun WearSensorChip(
             .padding(horizontal = 14.dp, vertical = 2.dp)
     ) {
         Icon(
-            imageVector = Icons.Default.Sensors,
+            painter = painterResource(id = R.drawable.ic_wear_sensors),
             contentDescription = "Sensor",
             tint = iconColor,
             modifier = Modifier.size(16.dp).padding(end = 4.dp)

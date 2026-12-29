@@ -27,7 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.ui.res.painterResource
+import com.example.opengluco.wear.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -354,7 +355,7 @@ fun WearQrLoginScreen(
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.QrCode,
+                                painter = painterResource(id = R.drawable.ic_wear_qr_code),
                                 contentDescription = "Ver QR",
                                 modifier = Modifier.size(18.dp)
                             )

@@ -63,6 +63,11 @@ object WearApkInstaller {
         return File(dir, "opengluco_wear_incoming.apk")
     }
 
+    fun getIncomingTempApkFile(context: Context): File {
+        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        return File(dir, "opengluco_wear_incoming.tmp")
+    }
+
     fun saveExpectedMetadata(context: Context, rawJson: String): WearOtaMetadata? {
         return try {
             val meta = json.decodeFromString<WearOtaMetadata>(rawJson)
@@ -144,6 +149,40 @@ object WearApkInstaller {
     }
 
     fun receiveAndVerifyApk(context: Context, inputStream: InputStream): WearReceiveResult {
+        val tempFile = getIncomingTempApkFile(context)
+        if (tempFile.exists()) tempFile.delete()
+
+        var totalBytes = 0L
+        try {
+            FileOutputStream(tempFile).use { out ->
+                val buffer = ByteArray(16 * 1024)
+                while (true) {
+                    val read = inputStream.read(buffer)
+                    if (read <= 0) break
+                    totalBytes += read
+                    if (totalBytes > MAX_APK_BYTES) {
+                        out.close()
+                        tempFile.delete()
+                        return WearReceiveResult.Error("TOO_LARGE", "El archivo APK supera el limite permitido.")
+                    }
+                    out.write(buffer, 0, read)
+                }
+                out.flush()
+            }
+        } catch (e: Exception) {
+            tempFile.delete()
+            return WearReceiveResult.Error("IO_ERROR", "Error al recibir el APK: ${e.message}")
+        }
+
+        return verifyReceivedApkFile(context, tempFile)
+    }
+
+    /**
+     * Valida un archivo APK ya escrito en disco (por ChannelClient.receiveFile o InputStream):
+     * comprueba metadatos SHA-256, firma CN=OpenGluco, lo promueve a opengluco_wear_incoming.apk
+     * y publica la notificacion de actualizacion lista.
+     */
+    fun verifyReceivedApkFile(context: Context, receivedFile: File): WearReceiveResult {
         var expectedMeta = getExpectedMetadata(context)
         if (expectedMeta == null) {
             // Reintento breve por si el canal Bluetooth abrio milisegundos antes que el mensaje PATH_OTA_META
@@ -158,50 +197,60 @@ object WearApkInstaller {
             }
         }
         val meta = expectedMeta
-            ?: return WearReceiveResult.Error("NO_META", "Faltan metadatos SHA-256 antes de recibir el APK.")
-
-        val targetFile = getIncomingApkFile(context)
-        if (targetFile.exists()) targetFile.delete()
-
-        val digest = MessageDigest.getInstance("SHA-256")
-        var totalBytes = 0L
-        try {
-            FileOutputStream(targetFile).use { out ->
-                val buffer = ByteArray(16 * 1024)
-                while (true) {
-                    val read = inputStream.read(buffer)
-                    if (read <= 0) break
-                    totalBytes += read
-                    if (totalBytes > MAX_APK_BYTES) {
-                        out.close()
-                        targetFile.delete()
-                        return WearReceiveResult.Error("TOO_LARGE", "El archivo APK supera el limite permitido.")
-                    }
-                    digest.update(buffer, 0, read)
-                    out.write(buffer, 0, read)
-                }
-                out.flush()
+            ?: run {
+                receivedFile.delete()
+                return WearReceiveResult.Error("NO_META", "Faltan metadatos SHA-256 antes de recibir el APK.")
             }
-        } catch (e: Exception) {
-            targetFile.delete()
-            return WearReceiveResult.Error("IO_ERROR", "Error al recibir el APK: ${e.message}")
-        }
 
-        if (totalBytes <= 0L) {
-            targetFile.delete()
+        if (!receivedFile.exists() || receivedFile.length() <= 0L) {
+            receivedFile.delete()
             return WearReceiveResult.Error("EMPTY", "APK vacio recibido.")
         }
 
-        val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+        if (receivedFile.length() > MAX_APK_BYTES) {
+            receivedFile.delete()
+            return WearReceiveResult.Error("TOO_LARGE", "El archivo APK supera el limite permitido.")
+        }
+
+        val actualSha256 = try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            FileInputStream(receivedFile).use { input ->
+                val buffer = ByteArray(16 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        } catch (e: Exception) {
+            receivedFile.delete()
+            return WearReceiveResult.Error("IO_ERROR", "Error calculando integridad del APK: ${e.message}")
+        }
+
         if (!actualSha256.equals(meta.sha256.trim(), ignoreCase = true)) {
-            targetFile.delete()
+            receivedFile.delete()
             return WearReceiveResult.Error("CHECKSUM_MISMATCH", "Error de integridad SHA-256 en el reloj.")
         }
 
-        val sigError = verifyPackageAndSignature(context, targetFile)
+        val sigError = verifyPackageAndSignature(context, receivedFile)
         if (sigError != null) {
-            targetFile.delete()
+            receivedFile.delete()
             return sigError
+        }
+
+        val targetFile = getIncomingApkFile(context)
+        if (receivedFile.absolutePath != targetFile.absolutePath) {
+            if (targetFile.exists()) targetFile.delete()
+            if (!receivedFile.renameTo(targetFile)) {
+                try {
+                    receivedFile.copyTo(targetFile, overwrite = true)
+                    receivedFile.delete()
+                } catch (e: Exception) {
+                    receivedFile.delete()
+                    return WearReceiveResult.Error("IO_ERROR", "No se pudo guardar el APK verificado: ${e.message}")
+                }
+            }
         }
 
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

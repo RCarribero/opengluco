@@ -92,4 +92,30 @@ class WearSettingsAndDashboardContractTest {
             content.contains("BIND_LISTENER_INTENT")
         )
     }
+
+    @Test
+    fun testWearOtaReceiver_usesReceiveFileAndAvoidsExtendedIconsBloat() {
+        val listenerFile = java.io.File("src/main/java/com/example/opengluco/wear/service/WearAuthMessageListenerService.kt")
+        val listenerContent = listenerFile.readText()
+        assertTrue(
+            "WearAuthMessageListenerService must delegate APK transfer to ChannelClient.receiveFile",
+            listenerContent.contains("channelClient.receiveFile(")
+        )
+        assertTrue(
+            "WearAuthMessageListenerService must verify received APK in onInputClosed",
+            listenerContent.contains("override fun onInputClosed(") &&
+                listenerContent.contains("WearApkInstaller.verifyReceivedApkFile(")
+        )
+
+        val gradleFile = java.io.File("build.gradle.kts")
+        val gradleContent = gradleFile.readText()
+        assertFalse(
+            "app-wear must not pull in full material-icons-extended (~35 MB DEX bloat for Bluetooth OTA)",
+            gradleContent.contains("material-icons-extended")
+        )
+        assertTrue(
+            "app-wear must enable compressed DEX packaging for compact Bluetooth OTA transfer",
+            gradleContent.contains("useLegacyPackaging = true")
+        )
+    }
 }

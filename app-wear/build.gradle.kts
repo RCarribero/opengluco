@@ -38,8 +38,8 @@ android {
         applicationId = "com.example.opengluco"
         minSdk = 29
         targetSdk = 34
-        versionCode = 32
-        versionName = "1.4.9"
+        versionCode = 33
+        versionName = "1.5.0"
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -64,6 +64,11 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    packaging {
+        dex {
+            useLegacyPackaging = true
+        }
     }
     testOptions {
         unitTests {
@@ -92,7 +97,7 @@ dependencies {
     implementation("androidx.wear.compose:compose-foundation:1.4.0")
     implementation("androidx.wear.compose:compose-navigation:1.4.0")
     implementation("androidx.compose.ui:ui-tooling-preview:1.6.8")
-    implementation("androidx.compose.material:material-icons-extended:1.6.8")
+    implementation("androidx.compose.material:material-icons-core:1.6.8")
 
     // Watch Face Complications
     implementation("androidx.wear.watchface:watchface-complications-data-source:1.2.1")

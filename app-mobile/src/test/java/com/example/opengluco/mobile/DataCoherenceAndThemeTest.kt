@@ -175,6 +175,30 @@ class DataCoherenceAndThemeTest {
     }
 
     @Test
+    fun testWearOtaSender_waitsForWatchConfirmationWithoutPrematureClose() {
+        val senderFile = File("src/main/java/com/example/opengluco/mobile/updater/WearApkUpdateSender.kt")
+        assertTrue("WearApkUpdateSender.kt must exist", senderFile.exists())
+        val content = senderFile.readText()
+
+        assertTrue(
+            "WearApkUpdateSender must register ChannelCallback to track clean remote close/disconnect",
+            content.contains("registerChannelCallback(")
+        )
+        assertTrue(
+            "WearApkUpdateSender must listen for PATH_OTA_STATUS confirmation from watch",
+            content.contains("watchVerdict") && content.contains("PATH_OTA_STATUS")
+        )
+        assertTrue(
+            "WearApkUpdateSender must only force-close channel on error or timeout",
+            content.contains("if (shouldForceCloseChannel && openedChannel != null)")
+        )
+        assertFalse(
+            "WearApkUpdateSender must not blindly delay 500ms and force-close the channel",
+            content.contains("delay(500L)")
+        )
+    }
+
+    @Test
     fun testDialogsAndPopups_noGenericAiPhrases() {
         val dashboardFile = File("src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt")
         val dashboardContent = dashboardFile.readText()
