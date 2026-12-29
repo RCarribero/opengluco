@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,11 +47,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.opengluco.core.data.GlucoseUnit
+import com.example.opengluco.mobile.ui.components.ClinicalActionButtonRow
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -64,6 +67,7 @@ fun TargetRangeDialog(
     onSave: (low: Int, high: Int) -> Unit
 ) {
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     val haptic = LocalHapticFeedback.current
     val isMmol = unit == GlucoseUnit.MMOL
 
@@ -105,8 +109,9 @@ fun TargetRangeDialog(
         ) {
             Surface(
                 modifier = Modifier
+                    .widthIn(max = responsive.dialogMaxWidth)
                     .fillMaxWidth()
-                    .heightIn(max = 720.dp)
+                    .heightIn(max = responsive.sheetMaxHeight)
                     .clickable(
                         interactionSource = sheetInteraction,
                         indication = null,
@@ -251,7 +256,7 @@ fun TargetRangeDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "Límite inferior",
                                         fontSize = 13.5.sp,
@@ -264,6 +269,7 @@ fun TargetRangeDialog(
                                         color = colors.textSecondary
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
@@ -272,9 +278,11 @@ fun TargetRangeDialog(
                                 ) {
                                     Text(
                                         text = "$lowDisplay ${unit.label}",
-                                        fontSize = 12.5.sp,
+                                        fontSize = responsive.clampedSp(12.5f, maxScale = 1.15f),
                                         fontWeight = FontWeight.Bold,
-                                        color = colors.lowCoral
+                                        color = colors.lowCoral,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -321,7 +329,7 @@ fun TargetRangeDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "Límite superior",
                                         fontSize = 13.5.sp,
@@ -334,6 +342,7 @@ fun TargetRangeDialog(
                                         color = colors.textSecondary
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
@@ -342,9 +351,11 @@ fun TargetRangeDialog(
                                 ) {
                                     Text(
                                         text = "$highDisplay ${unit.label}",
-                                        fontSize = 12.5.sp,
+                                        fontSize = responsive.clampedSp(12.5f, maxScale = 1.15f),
                                         fontWeight = FontWeight.Bold,
-                                        color = colors.highAmber
+                                        color = colors.highAmber,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -427,75 +438,42 @@ fun TargetRangeDialog(
                                                 highMg = h
                                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                             }
-                                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                                            .padding(vertical = 10.dp, horizontal = 4.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Text(
                                             text = label,
-                                            fontSize = 12.sp,
+                                            fontSize = responsive.clampedSp(12f, maxScale = 1.12f),
                                             fontWeight = FontWeight.Bold,
                                             color = if (isSelected) colors.mint else colors.textPrimary,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = pStr,
-                                            fontSize = 10.5.sp,
+                                            fontSize = responsive.clampedSp(10.5f, maxScale = 1.12f),
                                             color = colors.textSecondary,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
                             }
                         }
 
-                        // Botonera inferior en pildoras
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp, bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(colors.surfaceSubtle)
-                                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                    .clickable(onClick = onDismiss),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Cancelar",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.textSecondary
-                                )
-                            }
-
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onSave(lowMg.roundToInt(), highMg.roundToInt())
-                                },
-                                modifier = Modifier
-                                    .weight(1.35f)
-                                    .height(48.dp),
-                                shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.mint,
-                                    contentColor = if (colors.isDark) Color.Black else Color.White
-                                )
-                            ) {
-                                Text(
-                                    text = "Aplicar rango",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp
-                                )
-                            }
-                        }
+                        // Botonera inferior adaptativa en pildoras
+                        ClinicalActionButtonRow(
+                            secondaryText = "Cancelar",
+                            onSecondaryClick = onDismiss,
+                            primaryText = "Aplicar rango",
+                            onPrimaryClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onSave(lowMg.roundToInt(), highMg.roundToInt())
+                            },
+                            primaryWeight = 1.35f,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+                        )
                     }
                 }
             }

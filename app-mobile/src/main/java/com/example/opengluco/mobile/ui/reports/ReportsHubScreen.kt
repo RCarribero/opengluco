@@ -11,6 +11,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -67,6 +69,9 @@ import com.example.opengluco.core.model.ConnectionItem
 import com.example.opengluco.core.model.GlucoseMeasurement
 import com.example.opengluco.core.model.ReportTimeBlock
 import com.example.opengluco.core.model.TirCategory
+import com.example.opengluco.mobile.ui.components.ClinicalKeyValueRow
+import com.example.opengluco.mobile.ui.components.ClinicalPrimaryButton
+import com.example.opengluco.mobile.ui.components.ClinicalSecondaryButton
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -450,26 +455,30 @@ fun ReportsHubScreen(
                         infoTitle = "Criterio Clínico: Índice de Riesgo Glucémico (GRI)",
                         infoDescription = "Puntuación de 0 a 100 avalada por consenso internacional (Klonoff et al., 2022) que pondera la exposición acumulada dando prioridad a la prevención de hipoglucemias:\n\n• Zona A (0 - 20): Riesgo muy bajo\n• Zona B (21 - 40): Riesgo bajo\n• Zona C (41 - 60): Riesgo moderado\n• Zona D (61 - 80): Riesgo alto\n• Zona E (> 80): Riesgo muy alto"
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = String.format(Locale.US, "%.1f", tirReport.gri),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 30.sp,
-                                color = griColor
+                                fontSize = responsive.clampedSp(30f, maxScale = 1.18f),
+                                color = griColor,
+                                maxLines = 1,
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             )
                             Box(
                                 modifier = Modifier
+                                    .align(Alignment.CenterVertically)
                                     .clip(RoundedCornerShape(50))
                                     .background(griColor.copy(alpha = 0.14f))
                                     .padding(horizontal = 11.dp, vertical = 5.dp)
                             ) {
                                 Text(
                                     text = tirReport.griCategory,
-                                    fontSize = 12.sp,
+                                    fontSize = responsive.clampedSp(12f, maxScale = 1.18f),
                                     fontWeight = FontWeight.Bold,
                                     color = griColor
                                 )
@@ -522,23 +531,12 @@ fun ReportsHubScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             HorizontalDivider(color = colors.hairlineDivider, thickness = 1.dp)
                             Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "MAGE (Amplitud de excursiones)",
-                                    fontSize = 12.sp,
-                                    color = colors.textSecondary
-                                )
-                                Text(
-                                    text = fmtGlucose(dailyPatterns.mage),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary
-                                )
-                            }
+                            ClinicalKeyValueRow(
+                                label = "MAGE (Amplitud de excursiones)",
+                                value = fmtGlucose(dailyPatterns.mage),
+                                valueFontWeight = FontWeight.Bold,
+                                fontSizeSp = 12.5f
+                            )
                         }
                     }
                 }
@@ -560,12 +558,14 @@ fun ReportsHubScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = block.displayName,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.5.sp,
-                                        color = colors.textPrimary
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = block.hourRange,
@@ -573,6 +573,7 @@ fun ReportsHubScreen(
                                         color = colors.textMuted
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(10.dp))
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
                                         text = fmtGlucose(blockMetric.averageGlucose),
@@ -618,11 +619,14 @@ fun ReportsHubScreen(
                         infoTitle = "Criterio Clínico: GMI vs eA1c (ADAG)",
                         infoDescription = "GMI (Bergenstal, 2018) es el estándar clínico actual para sensores CGM y el informe AGP, aunque tiende a sobreestimar ligeramente por debajo de 6.0%. ADAG (Nathan, 2008) es la ecuación clásica de eA1c con menor sesgo al alza en glucosas medias bajas (100–130 mg/dL). Ninguna sustituye a la HbA1c de laboratorio."
                     ) {
-                        // Selector compacto de formula (GMI / eA1c ADAG) persistido en local
-                        Row(
+                        // Selector compacto de formula (eA1c ADAG / GMI) persistido en local
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp)
                         ) {
                             listOf(
                                 true to "eA1c (ADAG)",
@@ -651,36 +655,46 @@ fun ReportsHubScreen(
                                     Text(
                                         text = label,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 11.5.sp,
-                                        color = if (isSelected) colors.mint else colors.textSecondary
+                                        fontSize = responsive.clampedSp(11.5f, maxScale = 1.18f),
+                                        color = if (isSelected) colors.mint else colors.textSecondary,
+                                        maxLines = 1
                                     )
                                 }
                             }
                         }
 
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = String.format(Locale.US, "%.1f", primaryPercent),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 30.sp,
-                                color = colors.mint
-                            )
-                            Text(
-                                text = "%",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp,
-                                color = colors.textSecondary,
-                                modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
-                            )
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                modifier = Modifier.align(Alignment.Bottom)
+                            ) {
+                                Text(
+                                    text = String.format(Locale.US, "%.1f", primaryPercent),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = responsive.clampedSp(30f, maxScale = 1.18f),
+                                    color = colors.mint,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "%",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = responsive.clampedSp(16f, maxScale = 1.18f),
+                                    color = colors.textSecondary,
+                                    modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
+                                )
+                            }
                             Text(
                                 text = "${primaryMmolMol.roundToInt()} mmol/mol (IFCC)",
-                                fontSize = 12.5.sp,
+                                fontSize = responsive.clampedSp(12.5f, maxScale = 1.20f),
                                 color = colors.textSecondary,
-                                modifier = Modifier.padding(bottom = 6.dp)
+                                modifier = Modifier
+                                    .align(Alignment.Bottom)
+                                    .padding(bottom = 5.dp)
                             )
                         }
 
@@ -754,7 +768,9 @@ fun ReportsHubScreen(
                 // 7. Acciones de exportacion en pildoras limpias
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
+                        ClinicalPrimaryButton(
+                            text = "Compartir informe PDF",
+                            icon = Icons.Default.PictureAsPdf,
                             onClick = {
                                 HealthDataExporter.shareClinicalReportPdf(
                                     context = context,
@@ -764,51 +780,19 @@ fun ReportsHubScreen(
                                     unit = unit
                                 )
                             },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.mint,
-                                contentColor = if (colors.isDark) Color.Black else Color.White
-                            ),
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PictureAsPdf,
-                                contentDescription = "PDF",
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Compartir informe PDF", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(colors.surfaceSubtle)
-                                .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                .clickable {
-                                    HealthDataExporter.shareCsv(context, effectiveHistoricalReadings, unit, patientName)
-                                },
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Assessment,
-                                contentDescription = "Exportar CSV",
-                                tint = colors.mint,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Exportar historial en CSV",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.5.sp,
-                                color = colors.textPrimary
-                            )
-                        }
+                        ClinicalSecondaryButton(
+                            text = "Exportar historial en CSV",
+                            icon = Icons.Default.Assessment,
+                            iconTint = colors.mint,
+                            textColor = colors.textPrimary,
+                            onClick = {
+                                HealthDataExporter.shareCsv(context, effectiveHistoricalReadings, unit, patientName)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -925,16 +909,31 @@ private fun TirCategoryRow(label: String, percent: String, dotColor: Color) {
             .fillMaxWidth()
             .padding(vertical = 3.5.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
             Box(
                 modifier = Modifier
                     .size(8.dp)
                     .background(dotColor, CircleShape)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(label, fontSize = 12.5.sp, color = colors.textSecondary)
+            Text(
+                text = label,
+                fontSize = 12.5.sp,
+                color = colors.textSecondary,
+                modifier = Modifier.weight(1f)
+            )
         }
-        Text(percent, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = percent,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.textPrimary,
+            maxLines = 1
+        )
     }
 }
 

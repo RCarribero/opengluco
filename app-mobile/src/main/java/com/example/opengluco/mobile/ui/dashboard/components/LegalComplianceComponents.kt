@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.opengluco.mobile.ui.components.ClinicalActionButtonRow
+import com.example.opengluco.mobile.ui.components.ClinicalPrimaryButton
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 
 enum class LegalNoticeType {
@@ -61,6 +64,7 @@ fun LegalNoticeDialog(
 ) {
     if (type == LegalNoticeType.NONE) return
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     val accentColor = if (type == LegalNoticeType.DELETE_CONFIRMATION) colors.lowCoral else colors.mint
     val dismissInteraction = remember { MutableInteractionSource() }
     val sheetInteraction = remember { MutableInteractionSource() }
@@ -85,8 +89,9 @@ fun LegalNoticeDialog(
         ) {
             Surface(
                 modifier = Modifier
+                    .widthIn(max = responsive.dialogMaxWidth)
                     .fillMaxWidth()
-                    .heightIn(max = 680.dp)
+                    .heightIn(max = responsive.sheetMaxHeight)
                     .clickable(
                         interactionSource = sheetInteraction,
                         indication = null,
@@ -231,62 +236,32 @@ fun LegalNoticeDialog(
                                     )
                                 }
 
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 4.dp, bottom = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .clip(RoundedCornerShape(50))
-                                            .background(colors.surfaceSubtle)
-                                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                            .clickable { onDismiss() },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("Cancelar", fontSize = 13.5.sp, color = colors.textSecondary, fontWeight = FontWeight.SemiBold)
-                                    }
-
-                                    Button(
-                                        onClick = {
-                                            onDismiss()
-                                            onConfirmDelete?.invoke()
-                                        },
-                                        shape = RoundedCornerShape(50),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = colors.lowCoral,
-                                            contentColor = Color.White
-                                        ),
-                                        modifier = Modifier
-                                            .weight(1.2f)
-                                            .height(48.dp)
-                                    ) {
-                                        Text("Borrar Todo", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
+                                ClinicalActionButtonRow(
+                                    secondaryText = "Cancelar",
+                                    onSecondaryClick = onDismiss,
+                                    primaryText = "Borrar Todo",
+                                    onPrimaryClick = {
+                                        onDismiss()
+                                        onConfirmDelete?.invoke()
+                                    },
+                                    primaryContainerColor = colors.lowCoral,
+                                    primaryContentColor = Color.White,
+                                    primaryWeight = 1.2f,
+                                    modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+                                )
                             }
 
                             LegalNoticeType.NONE -> {}
                         }
 
                         if (type != LegalNoticeType.DELETE_CONFIRMATION) {
-                            Button(
+                            ClinicalPrimaryButton(
+                                text = "Cerrar",
                                 onClick = onDismiss,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.mint,
-                                    contentColor = if (colors.isDark) Color.Black else Color.White
-                                ),
-                                shape = RoundedCornerShape(50),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(top = 2.dp, bottom = 6.dp)
-                                    .height(48.dp)
-                            ) {
-                                Text("Cerrar", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                            }
+                            )
                         }
                     }
                 }

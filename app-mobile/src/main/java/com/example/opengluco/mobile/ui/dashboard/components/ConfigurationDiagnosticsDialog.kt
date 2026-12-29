@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import com.example.opengluco.mobile.ui.components.ClinicalActionButtonRow
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 
 data class SystemDiagnosticsState(
@@ -174,6 +176,7 @@ fun ConfigurationDiagnosticsDialog(
     onRefreshState: () -> Unit
 ) {
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     val context = LocalContext.current
     val accentColor = if (diagnostics.hasAnyIssue) colors.highAmber else colors.mint
     val dismissInteraction = remember { MutableInteractionSource() }
@@ -199,8 +202,9 @@ fun ConfigurationDiagnosticsDialog(
         ) {
             Surface(
                 modifier = Modifier
+                    .widthIn(max = responsive.dialogMaxWidth)
                     .fillMaxWidth()
-                    .heightIn(max = 700.dp)
+                    .heightIn(max = responsive.sheetMaxHeight)
                     .clickable(
                         interactionSource = sheetInteraction,
                         indication = null,
@@ -324,47 +328,17 @@ fun ConfigurationDiagnosticsDialog(
                             )
                         }
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp, bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(colors.surfaceSubtle)
-                                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                    .clickable { SystemDiagnosticsHelper.openAppSettings(context) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Ajustes Android",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.textSecondary
-                                )
-                            }
-
-                            Button(
-                                onClick = {
-                                    onRefreshState()
-                                    onDismiss()
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.mint,
-                                    contentColor = if (colors.isDark) Color.Black else Color.White
-                                ),
-                                shape = RoundedCornerShape(50),
-                                modifier = Modifier
-                                    .weight(1.25f)
-                                    .height(48.dp)
-                            ) {
-                                Text("Finalizar", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
+                        ClinicalActionButtonRow(
+                            secondaryText = "Ajustes Android",
+                            onSecondaryClick = { SystemDiagnosticsHelper.openAppSettings(context) },
+                            primaryText = "Finalizar",
+                            onPrimaryClick = {
+                                onRefreshState()
+                                onDismiss()
+                            },
+                            primaryWeight = 1.15f,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+                        )
                     }
                 }
             }
@@ -444,9 +418,11 @@ private fun DiagnosticItemRow(
             ) {
                 Text(
                     text = actionButtonText,
-                    fontSize = 11.5.sp,
+                    fontSize = ClinicalTheme.responsive.clampedSp(11.5f, maxScale = 1.15f),
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black
+                    color = Color.Black,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

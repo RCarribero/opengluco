@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.opengluco.core.data.GlucoseUnit
+import com.example.opengluco.mobile.ui.components.ClinicalKeyValueRow
+import com.example.opengluco.mobile.ui.components.ClinicalPrimaryButton
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -83,6 +86,7 @@ fun MobileStatDetailModal(
 ) {
     if (type == DetailModalType.NONE) return
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     val dismissInteraction = remember { MutableInteractionSource() }
     val sheetInteraction = remember { MutableInteractionSource() }
 
@@ -115,8 +119,9 @@ fun MobileStatDetailModal(
         ) {
             Surface(
                 modifier = Modifier
+                    .widthIn(max = responsive.dialogMaxWidth)
                     .fillMaxWidth()
-                    .heightIn(max = 660.dp)
+                    .heightIn(max = responsive.sheetMaxHeight)
                     .clickable(
                         interactionSource = sheetInteraction,
                         indication = null,
@@ -178,8 +183,10 @@ fun MobileStatDetailModal(
                                 text = title,
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
+                                color = colors.textPrimary,
+                                modifier = Modifier.weight(1f)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
@@ -275,16 +282,23 @@ fun MobileStatDetailModal(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(text = "Duración nominal", fontSize = 13.sp, color = colors.textSecondary)
+                                        Text(
+                                            text = "Duración nominal",
+                                            fontSize = responsive.clampedSp(13f, maxScale = 1.22f),
+                                            color = colors.textSecondary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text(
                                                 text = "$totalWearDays días" + if (sensorDurationDays == 0) " (Auto)" else "",
-                                                fontSize = 13.sp,
+                                                fontSize = responsive.clampedSp(13f, maxScale = 1.18f),
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = colors.textPrimary
+                                                color = colors.textPrimary,
+                                                maxLines = 1
                                             )
                                             if (onAdjustDuration != null) {
                                                 Box(
@@ -296,9 +310,11 @@ fun MobileStatDetailModal(
                                                 ) {
                                                     Text(
                                                         text = "Ajustar",
-                                                        fontSize = 11.sp,
+                                                        fontSize = responsive.clampedSp(11f, maxScale = 1.15f),
                                                         fontWeight = FontWeight.Bold,
-                                                        color = colors.mint
+                                                        color = colors.mint,
+                                                        maxLines = 1,
+                                                        softWrap = false
                                                     )
                                                 }
                                             }
@@ -324,20 +340,13 @@ fun MobileStatDetailModal(
                             DetailModalType.NONE -> {}
                         }
 
-                        Button(
+                        ClinicalPrimaryButton(
+                            text = "Cerrar",
                             onClick = onDismiss,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.mint,
-                                contentColor = if (colors.isDark) Color.Black else Color.White
-                            ),
-                            shape = RoundedCornerShape(50),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 2.dp, bottom = 6.dp)
-                                .height(48.dp)
-                        ) {
-                            Text("Cerrar", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                        }
+                        )
                     }
                 }
             }
@@ -364,19 +373,10 @@ private fun DetailListContainer(content: @Composable () -> Unit) {
 @Composable
 private fun StatRow(label: String, value: String, highlight: Boolean = false) {
     val colors = ClinicalTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = label, fontSize = 13.sp, color = colors.textSecondary)
-        Text(
-            text = value,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (highlight) colors.mint else colors.textPrimary
-        )
-    }
+    ClinicalKeyValueRow(
+        label = label,
+        value = value,
+        valueColor = if (highlight) colors.mint else colors.textPrimary,
+        fontSizeSp = 13f
+    )
 }

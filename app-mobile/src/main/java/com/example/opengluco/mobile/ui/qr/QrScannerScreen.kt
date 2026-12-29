@@ -66,6 +66,8 @@ import androidx.core.content.ContextCompat
 import com.example.opengluco.core.data.QrAuthHelper
 import com.example.opengluco.core.model.QrDeviceType
 import com.example.opengluco.core.model.QrPairingPayload
+import com.example.opengluco.mobile.ui.components.ClinicalActionButtonRow
+import com.example.opengluco.mobile.ui.components.ClinicalPrimaryButton
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
@@ -86,6 +88,7 @@ fun QrScannerScreen(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -264,7 +267,7 @@ fun QrScannerScreen(
                     ) {
                         Text(
                             text = scannedPayload?.verificationCode?.takeIf { it.isNotBlank() } ?: "--- ---",
-                            fontSize = 32.sp,
+                            fontSize = responsive.clampedSp(32f, maxScale = 1.15f),
                             fontWeight = FontWeight.Bold,
                             color = colors.mint,
                             letterSpacing = 2.sp
@@ -279,54 +282,28 @@ fun QrScannerScreen(
                         lineHeight = 18.sp
                     )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(colors.surfaceSubtle)
-                                .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                .clickable { scannedPayload = null },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Rechazar", fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
-                        }
-
-                        Button(
-                            onClick = {
-                                val payload = scannedPayload
-                                if (payload != null) {
-                                    transferSessionToDevice(context, payload, userEmail, userToken, userId) { ok ->
-                                        if (ok) {
-                                            syncSuccess = true
-                                        } else {
-                                            android.widget.Toast.makeText(
-                                                context,
-                                                "No se pudo entregar la vinculación al dispositivo.",
-                                                android.widget.Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
+                    ClinicalActionButtonRow(
+                        secondaryText = "Rechazar",
+                        onSecondaryClick = { scannedPayload = null },
+                        primaryText = "Autorizar",
+                        onPrimaryClick = {
+                            val payload = scannedPayload
+                            if (payload != null) {
+                                transferSessionToDevice(context, payload, userEmail, userToken, userId) { ok ->
+                                    if (ok) {
+                                        syncSuccess = true
+                                    } else {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "No se pudo entregar la vinculación al dispositivo.",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.mint,
-                                contentColor = if (colors.isDark) Color.Black else Color.White
-                            ),
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier
-                                .weight(1.25f)
-                                .height(48.dp)
-                        ) {
-                            Text("Autorizar", fontWeight = FontWeight.Bold)
-                        }
-                    }
+                            }
+                        },
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
                 }
             }
         } else if (hasCameraPermission && syncSuccess) {
@@ -366,19 +343,11 @@ fun QrScannerScreen(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Button(
+                ClinicalPrimaryButton(
+                    text = "Volver al monitor",
                     onClick = onNavigateBack,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.mint,
-                        contentColor = if (colors.isDark) Color.Black else Color.White
-                    ),
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                ) {
-                    Text("Volver al monitor", fontWeight = FontWeight.Bold)
-                }
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         } else if (!hasCameraPermission) {
             Column(
@@ -404,17 +373,10 @@ fun QrScannerScreen(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(20.dp))
-                Button(
-                    onClick = { launcher.launch(Manifest.permission.CAMERA) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.mint,
-                        contentColor = if (colors.isDark) Color.Black else Color.White
-                    ),
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text("Conceder permiso", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
-                }
+                ClinicalPrimaryButton(
+                    text = "Conceder permiso",
+                    onClick = { launcher.launch(Manifest.permission.CAMERA) }
+                )
             }
         }
     }

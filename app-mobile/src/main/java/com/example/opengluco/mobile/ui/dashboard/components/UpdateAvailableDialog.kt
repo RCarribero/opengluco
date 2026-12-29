@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +60,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.opengluco.core.model.AppReleaseInfo
+import com.example.opengluco.mobile.ui.components.ClinicalActionButtonRow
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import com.example.opengluco.mobile.updater.AppUpdateInstaller
 import com.example.opengluco.mobile.updater.InstallOutcome
@@ -71,6 +73,7 @@ fun UpdateAvailableDialog(
     onDismiss: () -> Unit
 ) {
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -149,8 +152,9 @@ fun UpdateAvailableDialog(
         ) {
             Surface(
                 modifier = Modifier
+                    .widthIn(max = responsive.dialogMaxWidth)
                     .fillMaxWidth()
-                    .heightIn(max = 640.dp)
+                    .heightIn(max = responsive.sheetMaxHeight)
                     .clickable(
                         interactionSource = sheetInteraction,
                         indication = null,
@@ -183,6 +187,7 @@ fun UpdateAvailableDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
                             .navigationBarsPadding()
                             .padding(horizontal = 20.dp, vertical = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -286,79 +291,49 @@ fun UpdateAvailableDialog(
                                 )
                             }
                         } else {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp, bottom = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .clip(RoundedCornerShape(50))
-                                        .background(colors.surfaceSubtle)
-                                        .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                        .clickable(onClick = onDismiss),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text("Posponer", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
-                                }
-
-                                Button(
-                                    onClick = {
-                                        val cached = pendingApkFile
-                                        if (cached != null && cached.exists()) {
-                                            handleInstall(cached)
-                                            return@Button
+                            ClinicalActionButtonRow(
+                                secondaryText = "Posponer",
+                                onSecondaryClick = onDismiss,
+                                primaryText = "Instalar",
+                                primaryIcon = Icons.Default.Download,
+                                primaryWeight = 1.3f,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+                                onPrimaryClick = {
+                                    val cached = pendingApkFile
+                                    if (cached != null && cached.exists()) {
+                                        handleInstall(cached)
+                                        return@ClinicalActionButtonRow
+                                    }
+                                    if (releaseInfo.apkDownloadUrl.isNotBlank()) {
+                                        if (!AppUpdateInstaller.canRequestInstalls(context)) {
+                                            AppUpdateInstaller.openInstallPermissionSettings(context)
+                                            errorMessage = "Concede primero el permiso para instalar actualizaciones."
+                                            return@ClinicalActionButtonRow
                                         }
-                                        if (releaseInfo.apkDownloadUrl.isNotBlank()) {
-                                            if (!AppUpdateInstaller.canRequestInstalls(context)) {
-                                                AppUpdateInstaller.openInstallPermissionSettings(context)
-                                                errorMessage = "Concede primero el permiso para instalar actualizaciones."
-                                                return@Button
-                                            }
-                                            isDownloading = true
-                                            errorMessage = null
-                                            scope.launch {
-                                                val result = AppUpdateInstaller.downloadApk(
-                                                    context = context,
-                                                    apkUrl = releaseInfo.apkDownloadUrl,
-                                                    expectedSha256 = releaseInfo.apkSha256,
-                                                    onProgress = { p -> downloadProgress = p }
-                                                )
-                                                isDownloading = false
-                                                result.fold(
-                                                    onSuccess = { apkFile -> handleInstall(apkFile) },
-                                                    onFailure = { err -> errorMessage = "Error al descargar: ${err.message}" }
-                                                )
-                                            }
-                                        } else if (releaseInfo.htmlUrl.startsWith("https://", ignoreCase = true)) {
-                                            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(releaseInfo.htmlUrl)).apply {
-                                                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                            }
-                                            context.startActivity(browserIntent)
-                                            onDismiss()
+                                        isDownloading = true
+                                        errorMessage = null
+                                        scope.launch {
+                                            val result = AppUpdateInstaller.downloadApk(
+                                                context = context,
+                                                apkUrl = releaseInfo.apkDownloadUrl,
+                                                expectedSha256 = releaseInfo.apkSha256,
+                                                onProgress = { p -> downloadProgress = p }
+                                            )
+                                            isDownloading = false
+                                            result.fold(
+                                                onSuccess = { apkFile -> handleInstall(apkFile) },
+                                                onFailure = { err -> errorMessage = "Error al descargar: ${err.message}" }
+                                            )
                                         }
-                                    },
-                                    modifier = Modifier
-                                        .weight(1.3f)
-                                        .height(48.dp),
-                                    shape = RoundedCornerShape(50),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = colors.mint,
-                                        contentColor = if (colors.isDark) Color.Black else Color.White
-                                    )
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Download,
-                                        contentDescription = "Descargar",
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Instalar", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                    } else if (releaseInfo.htmlUrl.startsWith("https://", ignoreCase = true)) {
+                                        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(releaseInfo.htmlUrl)).apply {
+                                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                        }
+                                        context.startActivity(browserIntent)
+                                        onDismiss()
+                                    }
                                 }
-                            }
+                            )
                         }
                     }
                 }

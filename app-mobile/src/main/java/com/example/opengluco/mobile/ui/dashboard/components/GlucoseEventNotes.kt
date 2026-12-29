@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -82,6 +83,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.example.opengluco.core.model.GlucoseEventMarker
 import com.example.opengluco.core.model.GlucoseEventType
+import com.example.opengluco.mobile.ui.components.ClinicalActionButtonRow
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -137,10 +139,11 @@ fun GlucoseEventNotesMenuButton(
             )
             Text(
                 text = if (markerCount > 0) "Notas · $markerCount" else "Notas",
-                fontSize = 11.sp,
+                fontSize = ClinicalTheme.responsive.clampedSp(11f, maxScale = 1.15f),
                 fontWeight = FontWeight.SemiBold,
                 color = if (markerCount > 0 || expanded) colors.mint else colors.textSecondary,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
 
@@ -157,7 +160,7 @@ fun GlucoseEventNotesMenuButton(
                     color = if (colors.isDark) Color(0xFF0A0E14) else colors.background,
                     border = BorderStroke(1.dp, colors.hairlineDivider),
                     shadowElevation = if (colors.isDark) 14.dp else 10.dp,
-                    modifier = Modifier.width(256.dp)
+                    modifier = Modifier.widthIn(min = 240.dp, max = 300.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
@@ -327,8 +330,9 @@ fun GlucoseEventEditorDialog(
         ) {
             Surface(
                 modifier = Modifier
+                    .widthIn(max = ClinicalTheme.responsive.dialogMaxWidth)
                     .fillMaxWidth()
-                    .heightIn(max = 680.dp)
+                    .heightIn(max = ClinicalTheme.responsive.sheetMaxHeight)
                     .clickable(
                         interactionSource = sheetInteraction,
                         indication = null,
@@ -568,52 +572,15 @@ fun GlucoseEventEditorDialog(
                         }
 
                         // Botonera inferior en pildoras limpias
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 2.dp, bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(colors.surfaceSubtle)
-                                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                    .clickable(onClick = onDismiss),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Cancelar",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.textSecondary
-                                )
-                            }
-
-                            Button(
-                                onClick = onSave,
-                                modifier = Modifier
-                                    .weight(1.35f)
-                                    .height(48.dp),
-                                enabled = canSave,
-                                shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.mint,
-                                    contentColor = if (colors.isDark) Color.Black else Color.White,
-                                    disabledContainerColor = colors.surfaceSubtle,
-                                    disabledContentColor = colors.textMuted
-                                )
-                            ) {
-                                Text(
-                                    text = "Guardar nota",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                        ClinicalActionButtonRow(
+                            secondaryText = "Cancelar",
+                            onSecondaryClick = onDismiss,
+                            primaryText = "Guardar nota",
+                            onPrimaryClick = onSave,
+                            primaryEnabled = canSave,
+                            primaryWeight = 1.35f,
+                            modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)
+                        )
                     }
                 }
             }
@@ -667,7 +634,7 @@ private fun EventCategoryTile(
         }
         Text(
             text = type.label,
-            fontSize = 12.5.sp,
+            fontSize = ClinicalTheme.responsive.clampedSp(12.5f, maxScale = 1.15f),
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) colors.textPrimary else colors.textSecondary,
             maxLines = 1,
@@ -931,11 +898,11 @@ private fun NotesSearchPill(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(50))
             .background(colors.surfaceSubtle)
             .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -1214,48 +1181,16 @@ fun GlucoseEventDeleteDialog(
                             textAlign = TextAlign.Center
                         )
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 6.dp, bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(colors.surfaceSubtle)
-                                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                    .clickable(onClick = onDismiss),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Cancelar",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.textSecondary
-                                )
-                            }
-
-                            Button(
-                                onClick = onConfirm,
-                                modifier = Modifier
-                                    .weight(1.2f)
-                                    .height(48.dp),
-                                shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.lowCoral,
-                                    contentColor = if (colors.isDark) Color.Black else Color.White
-                                )
-                            ) {
-                                Text(
-                                    text = "Eliminar",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                        ClinicalActionButtonRow(
+                            secondaryText = "Cancelar",
+                            onSecondaryClick = onDismiss,
+                            primaryText = "Eliminar",
+                            onPrimaryClick = onConfirm,
+                            primaryContainerColor = colors.lowCoral,
+                            primaryContentColor = if (colors.isDark) Color.Black else Color.White,
+                            primaryWeight = 1.2f,
+                            modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)
+                        )
                     }
                 }
             }

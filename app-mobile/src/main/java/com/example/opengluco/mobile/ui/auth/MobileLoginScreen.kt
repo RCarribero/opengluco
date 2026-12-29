@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.opengluco.core.data.OpenGlucoRepository
 import com.example.opengluco.core.data.UserPreferencesRepository
+import com.example.opengluco.mobile.ui.components.ClinicalPrimaryButton
+import com.example.opengluco.mobile.ui.components.ClinicalSecondaryButton
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import kotlinx.coroutines.launch
 
@@ -217,11 +219,12 @@ fun MobileLoginScreen(
                 if (isLoading) {
                     CircularProgressIndicator(color = colors.mint, strokeWidth = 2.5.dp)
                 } else {
-                    Button(
+                    ClinicalPrimaryButton(
+                        text = "Iniciar sesión",
                         onClick = {
                             if (email.isBlank() || password.isBlank()) {
                                 errorMessage = "Introduce correo y contraseña"
-                                return@Button
+                                return@ClinicalPrimaryButton
                             }
                             isLoading = true
                             scope.launch {
@@ -244,46 +247,29 @@ fun MobileLoginScreen(
                                 )
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.mint,
-                            contentColor = if (colors.isDark) Color.Black else Color.White
-                        ),
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                    ) {
-                        Text("Iniciar sesión", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    }
+                        minHeight = 50.dp,
+                        fontSizeSp = 15f,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(colors.surfaceSubtle)
-                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                            .clickable {
-                                scope.launch {
-                                    preferencesRepository.saveAuthSession(
-                                        email = "demo@opengluco.org",
-                                        token = "demo_token_mock",
-                                        userId = "demo_patient_1"
-                                    )
-                                    onLoginSuccess()
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Acceder al modo demo clínico",
-                            color = colors.mint,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    ClinicalSecondaryButton(
+                        text = "Acceder al modo demo clínico",
+                        onClick = {
+                            scope.launch {
+                                preferencesRepository.saveAuthSession(
+                                    email = "demo@opengluco.org",
+                                    token = "demo_token_mock",
+                                    userId = "demo_patient_1"
+                                )
+                                onLoginSuccess()
+                            }
+                        },
+                        textColor = colors.mint,
+                        fontSizeSp = 14f,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))

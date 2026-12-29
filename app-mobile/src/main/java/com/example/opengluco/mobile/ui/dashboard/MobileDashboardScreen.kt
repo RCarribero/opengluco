@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -63,6 +65,8 @@ import androidx.compose.material.icons.filled.Watch
 import android.widget.Toast
 import com.example.opengluco.core.data.AppUpdateRepository
 import com.example.opengluco.core.model.AppReleaseInfo
+import com.example.opengluco.mobile.ui.components.ClinicalActionButtonRow
+import com.example.opengluco.mobile.ui.components.ClinicalPrimaryButton
 import com.example.opengluco.mobile.ui.dashboard.components.UpdateAvailableDialog
 import com.example.opengluco.mobile.ui.dashboard.components.WearUpdateDialog
 import androidx.compose.runtime.DisposableEffect
@@ -134,6 +138,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -1339,7 +1344,7 @@ fun MobileDashboardScreen(
                                         )
                                         Text(
                                             text = autoDiscoveredPairingPayload?.verificationCode?.takeIf { it.isNotBlank() } ?: "--- ---",
-                                            fontSize = 30.sp,
+                                            fontSize = responsive.clampedSp(30f, maxScale = 1.15f),
                                             fontWeight = FontWeight.Bold,
                                             color = colors.mint,
                                             letterSpacing = 2.sp
@@ -1353,55 +1358,30 @@ fun MobileDashboardScreen(
                                         lineHeight = 17.sp
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(48.dp)
-                                                .clip(RoundedCornerShape(50))
-                                                .background(colors.surfaceSubtle)
-                                                .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                                .clickable { autoDiscoveredPairingPayload = null },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text("Rechazar", fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
-                                        }
-
-                                        Button(
-                                            onClick = {
-                                                val payload = autoDiscoveredPairingPayload
-                                                if (payload != null && settings != null) {
-                                                    MobilePairingHelper.transferSessionToDevice(
-                                                        context = context,
-                                                        payload = payload,
-                                                        email = settings!!.email,
-                                                        token = settings!!.token,
-                                                        userId = settings!!.userId,
-                                                        region = settings!!.region.name
-                                                    ) { ok ->
-                                                        if (ok) {
-                                                            autoPairingSuccess = true
-                                                        } else {
-                                                            Toast.makeText(context, "No se pudo completar la transferencia al reloj", Toast.LENGTH_SHORT).show()
-                                                        }
+                                    ClinicalActionButtonRow(
+                                        secondaryText = "Rechazar",
+                                        onSecondaryClick = { autoDiscoveredPairingPayload = null },
+                                        primaryText = "Autorizar",
+                                        onPrimaryClick = {
+                                            val payload = autoDiscoveredPairingPayload
+                                            if (payload != null && settings != null) {
+                                                MobilePairingHelper.transferSessionToDevice(
+                                                    context = context,
+                                                    payload = payload,
+                                                    email = settings!!.email,
+                                                    token = settings!!.token,
+                                                    userId = settings!!.userId,
+                                                    region = settings!!.region.name
+                                                ) { ok ->
+                                                    if (ok) {
+                                                        autoPairingSuccess = true
+                                                    } else {
+                                                        Toast.makeText(context, "No se pudo completar la transferencia al reloj", Toast.LENGTH_SHORT).show()
                                                     }
                                                 }
-                                            },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = colors.mint,
-                                                contentColor = if (colors.isDark) Color.Black else Color.White
-                                            ),
-                                            shape = RoundedCornerShape(50),
-                                            modifier = Modifier
-                                                .weight(1.25f)
-                                                .height(48.dp)
-                                        ) {
-                                            Text("Autorizar", fontWeight = FontWeight.Bold)
+                                            }
                                         }
-                                    }
+                                    )
                                 } else {
                                     Text(
                                         text = "Dispositivo enlazado",
@@ -1417,19 +1397,11 @@ fun MobileDashboardScreen(
                                         lineHeight = 17.sp
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    Button(
+                                    ClinicalPrimaryButton(
+                                        text = "Finalizar",
                                         onClick = { autoDiscoveredPairingPayload = null },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = colors.mint,
-                                            contentColor = if (colors.isDark) Color.Black else Color.White
-                                        ),
-                                        shape = RoundedCornerShape(50),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(48.dp)
-                                    ) {
-                                        Text("Finalizar", fontWeight = FontWeight.Bold)
-                                    }
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                 }
                             }
                         }
@@ -1494,24 +1466,29 @@ fun MobileDashboardScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Alarmas de glucosa",
-                                    fontSize = 20.sp,
+                                    fontSize = responsive.clampedSp(19f, maxScale = 1.20f),
                                     fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "Umbrales sincronizados con Wear OS (${activeUnit.label})",
                                     fontSize = 11.5.sp,
-                                    color = colors.textSecondary
+                                    color = colors.textSecondary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
                             if (configuredAlarms.size < 10) {
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Row(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
                                         .background(colors.mint)
                                         .clickable { createAlarmTrigger += 1 }
-                                        .padding(horizontal = 13.dp, vertical = 8.dp),
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
@@ -1523,9 +1500,10 @@ fun MobileDashboardScreen(
                                     )
                                     Text(
                                         text = "Nueva",
-                                        fontSize = 12.5.sp,
+                                        fontSize = responsive.clampedSp(12.5f, maxScale = 1.15f),
                                         fontWeight = FontWeight.Bold,
-                                        color = if (colors.isDark) Color.Black else Color.White
+                                        color = if (colors.isDark) Color.Black else Color.White,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -1694,22 +1672,27 @@ private fun MobileSettingsScreen(
                         }
                     },
                     title = {
-                        Column(modifier = Modifier.padding(start = 6.dp)) {
+                        val responsiveTop = ClinicalTheme.responsive
+                        Column(modifier = Modifier.padding(start = 6.dp, end = 6.dp)) {
                             Text(
                                 text = "Ajustes",
-                                fontSize = 18.sp,
+                                fontSize = responsiveTop.clampedSp(18f, maxScale = 1.20f),
                                 fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${selectedPatient?.fullName ?: fallbackPatientName ?: "Preferencias Clínicas"} · $shortModel",
-                                fontSize = 11.5.sp,
+                                fontSize = responsiveTop.clampedSp(11.5f, maxScale = 1.18f),
                                 color = colors.textSecondary,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     },
                     actions = {
+                        val responsiveTop = ClinicalTheme.responsive
                         Box(
                             modifier = Modifier
                                 .padding(end = 14.dp)
@@ -1719,9 +1702,11 @@ private fun MobileSettingsScreen(
                         ) {
                             Text(
                                 text = liveBadgeText,
-                                fontSize = 12.sp,
+                                fontSize = responsiveTop.clampedSp(12f, maxScale = 1.15f),
                                 fontWeight = FontWeight.Bold,
-                                color = liveStatusColor
+                                color = liveStatusColor,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     },
@@ -1894,7 +1879,7 @@ private fun MobileSettingsScreen(
 
                         SettingsDivider()
 
-                        // Fila compacta de 3 chips regulatorios
+                        // Fila adaptable de 3 chips regulatorios
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1906,25 +1891,47 @@ private fun MobileSettingsScreen(
                                 fontSize = 11.5.sp,
                                 color = colors.textMuted
                             )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                SettingsLegalChip(
-                                    label = "Descargo MDR",
-                                    onClick = { activeLegalNotice = LegalNoticeType.MEDICAL_DISCLAIMER },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                SettingsLegalChip(
-                                    label = "Marcas",
-                                    onClick = { activeLegalNotice = LegalNoticeType.TRADEMARKS },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                SettingsLegalChip(
-                                    label = "RGPD",
-                                    onClick = { activeLegalNotice = LegalNoticeType.PRIVACY_GDPR },
-                                    modifier = Modifier.weight(1f)
-                                )
+                            if (responsive.isLargeFont || responsive.isNarrowPhone) {
+                                @OptIn(ExperimentalLayoutApi::class)
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    SettingsLegalChip(
+                                        label = "Descargo MDR",
+                                        onClick = { activeLegalNotice = LegalNoticeType.MEDICAL_DISCLAIMER }
+                                    )
+                                    SettingsLegalChip(
+                                        label = "Marcas",
+                                        onClick = { activeLegalNotice = LegalNoticeType.TRADEMARKS }
+                                    )
+                                    SettingsLegalChip(
+                                        label = "RGPD",
+                                        onClick = { activeLegalNotice = LegalNoticeType.PRIVACY_GDPR }
+                                    )
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    SettingsLegalChip(
+                                        label = "Descargo MDR",
+                                        onClick = { activeLegalNotice = LegalNoticeType.MEDICAL_DISCLAIMER },
+                                        modifier = Modifier.weight(1.25f)
+                                    )
+                                    SettingsLegalChip(
+                                        label = "Marcas",
+                                        onClick = { activeLegalNotice = LegalNoticeType.TRADEMARKS },
+                                        modifier = Modifier.weight(0.9f)
+                                    )
+                                    SettingsLegalChip(
+                                        label = "RGPD",
+                                        onClick = { activeLegalNotice = LegalNoticeType.PRIVACY_GDPR },
+                                        modifier = Modifier.weight(0.85f)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1965,12 +1972,16 @@ private fun MobileSettingsScreen(
                             }
                         }
 
-                        TextButton(onClick = { activeLegalNotice = LegalNoticeType.DELETE_CONFIRMATION }) {
+                        TextButton(
+                            onClick = { activeLegalNotice = LegalNoticeType.DELETE_CONFIRMATION },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(
                                 text = "Borrar todos los datos locales (Art. 17 RGPD)",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = colors.lowCoral
+                                color = colors.lowCoral,
+                                textAlign = TextAlign.Center
                             )
                         }
 
@@ -2045,33 +2056,8 @@ private fun SettingsUnitSegmentedRow(
     onSelectUnit: (GlucoseUnit) -> Unit
 ) {
     val colors = ClinicalTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Default.Tune,
-            contentDescription = null,
-            tint = colors.textSecondary,
-            modifier = Modifier.size(19.dp)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Unidad",
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.textPrimary
-            )
-            Text(
-                text = if (currentUnit == GlucoseUnit.MGDL) "Miligramos por decilitro" else "Milimoles por litro",
-                fontSize = 11.sp,
-                color = colors.textMuted
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
+    val responsive = ClinicalTheme.responsive
+    val unitPill = @Composable {
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
@@ -2091,8 +2077,10 @@ private fun SettingsUnitSegmentedRow(
                 ) {
                     Text(
                         text = unitOption.label,
-                        fontSize = 11.sp,
+                        fontSize = responsive.clampedSp(11f, maxScale = 1.15f),
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
                         color = if (selected) {
                             if (colors.isDark) Color.Black else Color.White
                         } else {
@@ -2101,6 +2089,71 @@ private fun SettingsUnitSegmentedRow(
                     )
                 }
             }
+        }
+    }
+
+    if (responsive.isExtraLargeFont || responsive.isNarrowPhone) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Tune,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(19.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Unidad",
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = if (currentUnit == GlucoseUnit.MGDL) "Miligramos por decilitro" else "Milimoles por litro",
+                        fontSize = 11.sp,
+                        color = colors.textMuted
+                    )
+                }
+            }
+            Box(modifier = Modifier.padding(start = 31.dp)) {
+                unitPill()
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Tune,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Unidad",
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = if (currentUnit == GlucoseUnit.MGDL) "Miligramos por decilitro" else "Milimoles por litro",
+                    fontSize = 11.sp,
+                    color = colors.textMuted
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            unitPill()
         }
     }
 }
@@ -2112,20 +2165,22 @@ private fun SettingsLegalChip(
     modifier: Modifier = Modifier
 ) {
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(colors.surfaceElevated)
             .clickable(onClick = onClick)
-            .padding(vertical = 9.dp, horizontal = 6.dp),
+            .padding(vertical = 9.dp, horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = responsive.clampedSp(11f, maxScale = 1.15f),
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -2219,11 +2274,15 @@ private fun SettingsValueRow(
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
+        val responsiveRow = ClinicalTheme.responsive
         Text(
             text = value,
-            fontSize = 12.sp,
+            fontSize = responsiveRow.clampedSp(12f, maxScale = 1.15f),
             fontWeight = FontWeight.Bold,
-            color = resolvedValueColor
+            color = resolvedValueColor,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
@@ -2246,6 +2305,7 @@ private fun SettingsNavigationRow(
     onClick: () -> Unit
 ) {
     val colors = ClinicalTheme.colors
+    val responsiveRow = ClinicalTheme.responsive
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2277,6 +2337,7 @@ private fun SettingsNavigationRow(
             }
         }
         if (badge != null) {
+            Spacer(modifier = Modifier.width(8.dp))
             val bg = badgeColor ?: colors.mint
             Box(
                 modifier = Modifier
@@ -2286,12 +2347,15 @@ private fun SettingsNavigationRow(
             ) {
                 Text(
                     text = badge,
-                    fontSize = 10.5.sp,
+                    fontSize = responsiveRow.clampedSp(10.5f, maxScale = 1.15f),
                     fontWeight = FontWeight.Bold,
-                    color = bg
+                    color = bg,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
         }
         Text(
             text = "›",
@@ -3308,55 +3372,66 @@ private fun DashboardHeroSection(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = unit.label,
-                    fontSize = 12.sp,
+                    fontSize = responsive.clampedSp(12f, maxScale = 1.18f),
                     fontWeight = FontWeight.Medium,
                     color = colors.textSecondary,
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.CenterVertically)
                 )
                 Box(
                     modifier = Modifier
+                        .align(Alignment.CenterVertically)
                         .clip(RoundedCornerShape(6.dp))
                         .background(statusColor.copy(alpha = if (colors.isDark) 0.22f else 0.16f))
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = trendLabel,
-                        fontSize = 11.sp,
+                        fontSize = responsive.clampedSp(11f, maxScale = 1.16f),
                         fontWeight = FontWeight.Bold,
                         color = statusColor,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (!responsive.isNarrowPhone) {
+                if (!responsive.isNarrowPhone && !responsive.isExtraLargeFont) {
                     Text(
                         text = statusWord,
-                        fontSize = 11.5.sp,
+                        fontSize = responsive.clampedSp(11.5f, maxScale = 1.16f),
                         fontWeight = FontWeight.Medium,
                         color = colors.textSecondary,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     )
                 }
             }
         }
 
+        Spacer(modifier = Modifier.width(8.dp))
+
         // Columna Derecha: Hora 24h y Pastilla Compacta del Sensor
         Column(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(bottom = 2.dp)
+            modifier = Modifier
+                .widthIn(max = 165.dp)
+                .padding(bottom = 2.dp)
         ) {
             Text(
                 text = modeTimeText,
-                fontSize = 11.5.sp,
+                fontSize = responsive.clampedSp(11.5f, maxScale = 1.16f),
                 fontWeight = FontWeight.SemiBold,
                 color = if (isScrubbing) statusColor else colors.textSecondary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Box(
                 modifier = Modifier
@@ -3378,10 +3453,11 @@ private fun DashboardHeroSection(
                     )
                     Text(
                         text = sensorPillText,
-                        fontSize = 11.sp,
+                        fontSize = responsive.clampedSp(11f, maxScale = 1.15f),
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -3447,19 +3523,12 @@ private fun DashboardChartCard(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Fila minimalista de intervalos directos (1h..24h), notas y rango objetivo
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = horizontalPadding),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        // Fila adaptable de intervalos directos (1h..24h), notas y rango objetivo
+        val responsiveChart = ClinicalTheme.responsive
+        val timeframeChipsRow = @Composable { mod: Modifier ->
             Row(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(1.dp),
+                modifier = mod.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ascendingTimeframes.forEach { tf ->
@@ -3469,36 +3538,79 @@ private fun DashboardChartCard(
                             .clip(RoundedCornerShape(50))
                             .background(if (isSelected) colors.surfaceElevated else Color.Transparent)
                             .clickable { onSelectTimeframe(tf) }
-                            .padding(horizontal = 6.5.dp, vertical = 5.dp),
+                            .padding(horizontal = 7.dp, vertical = 5.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = tf.label,
-                            fontSize = 11.5.sp,
+                            fontSize = responsiveChart.clampedSp(11.5f, maxScale = 1.16f),
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) colors.mint else colors.textMuted,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
             }
+        }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        if (responsiveChart.isLargeFont || responsiveChart.isNarrowPhone) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPadding),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                GlucoseEventNotesMenuButton(
-                    markerCount = eventMarkers.size,
-                    onAddNote = { addNoteRequest += 1 },
-                    onViewNotes = { viewNotesRequest += 1 }
-                )
-                Text(
-                    text = rangeText,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.textMuted,
-                    maxLines = 1
-                )
+                timeframeChipsRow(Modifier.fillMaxWidth())
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GlucoseEventNotesMenuButton(
+                        markerCount = eventMarkers.size,
+                        onAddNote = { addNoteRequest += 1 },
+                        onViewNotes = { viewNotesRequest += 1 }
+                    )
+                    Text(
+                        text = rangeText,
+                        fontSize = responsiveChart.clampedSp(11f, maxScale = 1.16f),
+                        fontWeight = FontWeight.Medium,
+                        color = colors.textMuted,
+                        maxLines = 1
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPadding),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                timeframeChipsRow(Modifier.weight(1f, fill = false))
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlucoseEventNotesMenuButton(
+                        markerCount = eventMarkers.size,
+                        onAddNote = { addNoteRequest += 1 },
+                        onViewNotes = { viewNotesRequest += 1 }
+                    )
+                    Text(
+                        text = rangeText,
+                        fontSize = responsiveChart.clampedSp(11f, maxScale = 1.16f),
+                        fontWeight = FontWeight.Medium,
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     }
@@ -3547,12 +3659,18 @@ private fun DashboardStatsCard(
             Text(
                 text = "MÉTRICAS",
                 fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp,
+                fontSize = responsive.clampedSp(11.5f, maxScale = 1.18f),
                 letterSpacing = 0.8.sp,
-                color = colors.textSecondary
+                color = colors.textSecondary,
+                maxLines = 1
             )
 
+            Spacer(modifier = Modifier.width(8.dp))
+
             Row(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -3572,10 +3690,11 @@ private fun DashboardStatsCard(
                     ) {
                         Text(
                             text = shortLabel,
-                            fontSize = 12.sp,
+                            fontSize = responsive.clampedSp(12f, maxScale = 1.18f),
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) colors.textPrimary else colors.textMuted,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Box(
@@ -3746,13 +3865,19 @@ private fun DashboardSensorCard(
                 text = sensorModel,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp,
-                color = colors.textPrimary
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = daysSummary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = statusColor
+                color = statusColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -3780,13 +3905,19 @@ private fun DashboardSensorCard(
             Text(
                 text = "S/N $sensorSerial",
                 fontSize = 11.5.sp,
-                color = colors.textMuted
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "$statusTitle · Ver detalle ›",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = statusColor
+                color = statusColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 

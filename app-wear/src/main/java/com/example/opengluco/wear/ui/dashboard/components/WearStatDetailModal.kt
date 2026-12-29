@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -217,14 +219,23 @@ fun WearStatDetailModal(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.6f)
-                        .height(32.dp)
+                        .heightIn(min = 32.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(ClinicalSurfaceCard)
                         .border(1.dp, ClinicalSurfaceBorder, RoundedCornerShape(12.dp))
-                        .clickable { onDismiss() },
+                        .clickable { onDismiss() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Cerrar", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = ClinicalTextPrimary, textAlign = TextAlign.Center)
+                    Text(
+                        text = "Cerrar",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = ClinicalTextPrimary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -239,10 +250,24 @@ fun WearStatDetailModal(
 private fun StatRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, fontSize = 10.sp, color = ClinicalTextSecondary)
-        Text(text = value, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = ClinicalTextPrimary)
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            color = ClinicalTextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = ClinicalTextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

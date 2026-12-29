@@ -205,10 +205,39 @@ class DataCoherenceAndThemeTest {
     }
 
     @Test
+    fun testResponsiveFontCeiling_andNoFixedHeightActionButtons() {
+        val themeFile = File("src/main/java/com/example/opengluco/mobile/ui/theme/Theme.kt")
+        assertTrue("Theme.kt must exist", themeFile.exists())
+        val themeContent = themeFile.readText()
+        assertTrue(
+            "LibreMobileTheme must cap LocalDensity fontScale via coerceIn(MIN_APP_FONT_SCALE, MAX_APP_FONT_SCALE)",
+            themeContent.contains("coerceIn(MIN_APP_FONT_SCALE, MAX_APP_FONT_SCALE)") &&
+                themeContent.contains("LocalDensity provides boundedDensity")
+        )
+
+        val responsiveComponents = File("src/main/java/com/example/opengluco/mobile/ui/components/ResponsiveClinicalComponents.kt")
+        assertTrue("ResponsiveClinicalComponents.kt must exist", responsiveComponents.exists())
+
+        val uiRoot = File("src/main/java/com/example/opengluco/mobile/ui")
+        val fixedButtonRegex = Regex("""\.height\((48|50)\.dp\)""")
+        val offendingFiles = uiRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .filter { fixedButtonRegex.containsMatchIn(it.readText()) }
+            .map { it.name }
+            .toList()
+        assertTrue(
+            "No mobile UI file should hardcode .height(48.dp) or .height(50.dp) on action buttons, found in: $offendingFiles",
+            offendingFiles.isEmpty()
+        )
+    }
+
+    @Test
     fun testZeroEmojis_inModifiedMobileComponents() {
         val filesToCheck = listOf(
             File("src/main/java/com/example/opengluco/mobile/ui/theme/Color.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/theme/Theme.kt"),
+            File("src/main/java/com/example/opengluco/mobile/ui/theme/ResponsiveLayout.kt"),
+            File("src/main/java/com/example/opengluco/mobile/ui/components/ResponsiveClinicalComponents.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/reports/ReportsHubScreen.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/LegalComplianceComponents.kt"),
@@ -220,6 +249,7 @@ class DataCoherenceAndThemeTest {
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/MobileStatDetailModal.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/GlucoseEventNotes.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/WearUpdateDialog.kt"),
+            File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/DataQualityStatusCard.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/auth/MobileLoginScreen.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/qr/QrScannerScreen.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/settings/AlarmConfigSection.kt")

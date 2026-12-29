@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -204,23 +206,27 @@ private fun WearUpdatePromptScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 34.dp)
                             .clip(RoundedCornerShape(50))
                             .background(ClinicalPillSurface)
                             .clickable(enabled = !isInstalling, onClick = onClose)
-                            .padding(vertical = 9.dp),
+                            .padding(horizontal = 6.dp, vertical = 9.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "Posponer",
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = ClinicalTextSecondary
+                            color = ClinicalTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 34.dp)
                             .clip(RoundedCornerShape(50))
                             .background(if (isInstalling) ClinicalMint.copy(alpha = 0.55f) else ClinicalMint)
                             .clickable(enabled = !isInstalling) {
@@ -253,7 +259,7 @@ private fun WearUpdatePromptScreen(
                                     }
                                 }
                             }
-                            .padding(vertical = 9.dp),
+                            .padding(horizontal = 6.dp, vertical = 9.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -264,7 +270,9 @@ private fun WearUpdatePromptScreen(
                             },
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Black
+                            color = Color.Black,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

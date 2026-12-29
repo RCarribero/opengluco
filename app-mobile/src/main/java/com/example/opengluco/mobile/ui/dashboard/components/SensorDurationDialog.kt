@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +51,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.opengluco.core.model.SensorInfo
+import com.example.opengluco.mobile.ui.components.ClinicalActionButtonRow
+import com.example.opengluco.mobile.ui.components.ClinicalKeyValueRow
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 
 /**
@@ -65,6 +68,7 @@ fun SensorDurationDialog(
     onSave: (Int) -> Unit
 ) {
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     val haptic = LocalHapticFeedback.current
     val autoDetectedDays = sensor?.totalLifetimeDays ?: 15
     var selectedOption by remember { mutableIntStateOf(currentDurationDays) }
@@ -130,8 +134,9 @@ fun SensorDurationDialog(
         ) {
             Surface(
                 modifier = Modifier
+                    .widthIn(max = responsive.dialogMaxWidth)
                     .fillMaxWidth()
-                    .heightIn(max = 720.dp)
+                    .heightIn(max = responsive.sheetMaxHeight)
                     .clickable(
                         interactionSource = sheetInteraction,
                         indication = null,
@@ -234,8 +239,10 @@ fun SensorDurationDialog(
                                 Text(
                                     text = "Duración activa",
                                     fontSize = 12.sp,
-                                    color = colors.textSecondary
+                                    color = colors.textSecondary,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
@@ -244,47 +251,27 @@ fun SensorDurationDialog(
                                 ) {
                                     Text(
                                         text = "$effectiveDays días",
-                                        fontSize = 12.sp,
+                                        fontSize = responsive.clampedSp(12f, maxScale = 1.15f),
                                         fontWeight = FontWeight.Bold,
-                                        color = colors.mint
+                                        color = colors.mint,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
                             if (remainingDaysPreview != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "Días restantes",
-                                        fontSize = 12.sp,
-                                        color = colors.textSecondary
-                                    )
-                                    Text(
-                                        text = "$remainingDaysPreview días",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.textPrimary
-                                    )
-                                }
+                                ClinicalKeyValueRow(
+                                    label = "Días restantes",
+                                    value = "$remainingDaysPreview días",
+                                    fontSizeSp = 12f
+                                )
                             }
                             if (expirationDatePreview != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "Fin estimado (24h)",
-                                        fontSize = 12.sp,
-                                        color = colors.textSecondary
-                                    )
-                                    Text(
-                                        text = expirationDatePreview,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.textPrimary
-                                    )
-                                }
+                                ClinicalKeyValueRow(
+                                    label = "Fin estimado (24h)",
+                                    value = expirationDatePreview,
+                                    fontSizeSp = 12f
+                                )
                             }
                         }
 
@@ -302,52 +289,18 @@ fun SensorDurationDialog(
                             }
                         }
 
-                        // Botonera en pildoras
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp, bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(colors.surfaceSubtle)
-                                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                    .clickable(onClick = onDismiss),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Cancelar",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.textSecondary
-                                )
-                            }
-
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onSave(selectedOption)
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.mint,
-                                    contentColor = if (colors.isDark) Color.Black else Color.White
-                                ),
-                                shape = RoundedCornerShape(50),
-                                modifier = Modifier
-                                    .weight(1.35f)
-                                    .height(48.dp)
-                            ) {
-                                Text(
-                                    text = "Guardar",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp
-                                )
-                            }
-                        }
+                        // Botonera adaptativa en pildoras
+                        ClinicalActionButtonRow(
+                            secondaryText = "Cancelar",
+                            onSecondaryClick = onDismiss,
+                            primaryText = "Guardar",
+                            onPrimaryClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onSave(selectedOption)
+                            },
+                            primaryWeight = 1.35f,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+                        )
                     }
                 }
             }

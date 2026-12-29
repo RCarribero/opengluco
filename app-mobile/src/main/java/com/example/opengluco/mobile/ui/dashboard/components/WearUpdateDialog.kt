@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.opengluco.core.model.AppReleaseInfo
+import com.example.opengluco.mobile.ui.components.ClinicalActionButtonRow
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import com.example.opengluco.mobile.updater.ConnectedWatchNode
 import com.example.opengluco.mobile.updater.WearApkUpdateSender
@@ -74,6 +76,7 @@ fun WearUpdateDialog(
     onDismiss: () -> Unit
 ) {
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -191,8 +194,9 @@ fun WearUpdateDialog(
         ) {
             Surface(
                 modifier = Modifier
+                    .widthIn(max = responsive.dialogMaxWidth)
                     .fillMaxWidth()
-                    .heightIn(max = 620.dp)
+                    .heightIn(max = responsive.sheetMaxHeight)
                     .clickable(
                         interactionSource = sheetInteraction,
                         indication = null,
@@ -416,66 +420,41 @@ fun WearUpdateDialog(
                                     )
                                 }
                             } else {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 4.dp, bottom = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .clip(RoundedCornerShape(50))
-                                            .background(colors.surfaceSubtle)
-                                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                                            .clickable(onClick = onDismiss),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("Cerrar", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
-                                    }
-
-                                    val canSend = targetNode != null && info != null && info.apkDownloadUrl.isNotBlank()
-                                    Button(
-                                        onClick = {
-                                            if (targetNode == null || info == null) return@Button
-                                            isTransferring = true
-                                            errorMessage = null
-                                            watchFeedback = null
-                                            scope.launch {
-                                                val sendRes = WearApkUpdateSender.downloadAndSendToWatch(
-                                                    context = context,
-                                                    releaseInfo = info,
-                                                    targetNode = targetNode,
-                                                    onStage = { stageMessage = it },
-                                                    onProgress = { progress = it }
-                                                )
-                                                isTransferring = false
-                                                sendRes.fold(
-                                                    onSuccess = {
-                                                        if (watchFeedback == null) {
-                                                            watchFeedback = "APK enviado a ${targetNode.displayName}. Revisa la notificación o abre OpenGluco en el reloj para pulsar Actualizar."
-                                                        }
-                                                    },
-                                                    onFailure = { err ->
-                                                        errorMessage = err.message ?: "No se pudo transferir la actualización al reloj."
+                                val canSend = targetNode != null && info != null && info.apkDownloadUrl.isNotBlank()
+                                ClinicalActionButtonRow(
+                                    secondaryText = "Cerrar",
+                                    onSecondaryClick = onDismiss,
+                                    primaryText = "Enviar al reloj",
+                                    primaryEnabled = canSend,
+                                    primaryWeight = 1.35f,
+                                    modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+                                    onPrimaryClick = {
+                                        if (targetNode == null || info == null) return@ClinicalActionButtonRow
+                                        isTransferring = true
+                                        errorMessage = null
+                                        watchFeedback = null
+                                        scope.launch {
+                                            val sendRes = WearApkUpdateSender.downloadAndSendToWatch(
+                                                context = context,
+                                                releaseInfo = info,
+                                                targetNode = targetNode,
+                                                onStage = { stageMessage = it },
+                                                onProgress = { progress = it }
+                                            )
+                                            isTransferring = false
+                                            sendRes.fold(
+                                                onSuccess = {
+                                                    if (watchFeedback == null) {
+                                                        watchFeedback = "APK enviado a ${targetNode.displayName}. Revisa la notificación o abre OpenGluco en el reloj para pulsar Actualizar."
                                                     }
-                                                )
-                                            }
-                                        },
-                                        enabled = canSend,
-                                        modifier = Modifier
-                                            .weight(1.3f)
-                                            .height(48.dp),
-                                        shape = RoundedCornerShape(50),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = colors.mint,
-                                            contentColor = if (colors.isDark) Color.Black else Color.White
-                                        )
-                                    ) {
-                                        Text("Enviar al reloj", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                                },
+                                                onFailure = { err ->
+                                                    errorMessage = err.message ?: "No se pudo transferir la actualización al reloj."
+                                                }
+                                            )
+                                        }
                                     }
-                                }
+                                )
                             }
                         }
                     }

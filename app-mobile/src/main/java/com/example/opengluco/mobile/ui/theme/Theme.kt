@@ -7,7 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 
 @Composable
@@ -38,9 +41,15 @@ fun LibreMobileTheme(
         }
     }
 
-    val responsiveDimensions = rememberResponsiveDimensions()
+    val systemDensity = LocalDensity.current
+    val boundedFontScale = systemDensity.fontScale.coerceIn(MIN_APP_FONT_SCALE, MAX_APP_FONT_SCALE)
+    val boundedDensity = remember(systemDensity.density, boundedFontScale) {
+        Density(density = systemDensity.density, fontScale = boundedFontScale)
+    }
+    val responsiveDimensions = rememberResponsiveDimensions(systemFontScaleOverride = systemDensity.fontScale)
 
     CompositionLocalProvider(
+        LocalDensity provides boundedDensity,
         LocalClinicalColors provides clinicalPalette,
         LocalResponsiveDimensions provides responsiveDimensions
     ) {
@@ -50,4 +59,3 @@ fun LibreMobileTheme(
         )
     }
 }
-

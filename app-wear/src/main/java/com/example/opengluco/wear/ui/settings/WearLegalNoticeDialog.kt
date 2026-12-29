@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -219,13 +221,14 @@ fun WearLegalNoticeDialog(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(0.85f)
-                                    .height(34.dp)
+                                    .heightIn(min = 34.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(ClinicalLowCoral)
                                     .clickable {
                                         onDismiss()
                                         onConfirmDelete?.invoke()
-                                    },
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -233,18 +236,21 @@ fun WearLegalNoticeDialog(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(0.85f)
-                                    .height(32.dp)
+                                    .heightIn(min = 32.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(ClinicalSurfaceCard)
                                     .border(1.dp, ClinicalSurfaceBorder, RoundedCornerShape(12.dp))
-                                    .clickable { onDismiss() },
+                                    .clickable { onDismiss() }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -252,7 +258,9 @@ fun WearLegalNoticeDialog(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = ClinicalTextSecondary,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -271,11 +279,12 @@ fun WearLegalNoticeDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.7f)
-                            .height(32.dp)
+                            .heightIn(min = 32.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(ClinicalSurfaceCard)
                             .border(1.dp, ClinicalSurfaceBorder, RoundedCornerShape(12.dp))
-                            .clickable { onDismiss() },
+                            .clickable { onDismiss() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -283,7 +292,9 @@ fun WearLegalNoticeDialog(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = ClinicalMint,
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

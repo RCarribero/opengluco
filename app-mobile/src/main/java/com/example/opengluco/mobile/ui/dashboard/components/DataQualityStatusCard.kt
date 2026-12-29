@@ -41,6 +41,7 @@ import com.example.opengluco.core.data.ClinicalReportsCalculator
 import com.example.opengluco.core.model.GlucoseMeasurement
 import com.example.opengluco.core.model.SensorInfo
 import com.example.opengluco.core.model.SensorLifecycleState
+import com.example.opengluco.mobile.ui.components.ClinicalKeyValueRow
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -152,9 +153,11 @@ fun UnifiedSensorQualitySection(
             ) {
                 Text(
                     text = if (expanded) "Calidad ▴" else "Calidad ▾",
-                    fontSize = 11.5.sp,
+                    fontSize = ClinicalTheme.responsive.clampedSp(11.5f, maxScale = 1.15f),
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.textSecondary
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
@@ -225,30 +228,18 @@ fun UnifiedSensorQualitySection(
                     .background(colors.hairlineDivider)
             )
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(text = "Última lectura", fontSize = 11.5.sp, color = colors.textSecondary)
-                    Text(
-                        text = readingAgeText,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isDataStale) colors.highAmber else colors.textPrimary
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(text = "Sincronización", fontSize = 11.5.sp, color = colors.textSecondary)
-                    Text(
-                        text = syncText,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
-                    )
-                }
+                ClinicalKeyValueRow(
+                    label = "Última lectura",
+                    value = readingAgeText,
+                    valueColor = if (isDataStale) colors.highAmber else colors.textPrimary,
+                    fontSizeSp = 11.5f
+                )
+                ClinicalKeyValueRow(
+                    label = "Sincronización",
+                    value = syncText,
+                    valueColor = colors.textPrimary,
+                    fontSizeSp = 11.5f
+                )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = when {
@@ -407,10 +398,30 @@ private fun QualityMetric(
     modifier: Modifier = Modifier
 ) {
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     Column(modifier = modifier) {
-        Text(text = title, fontSize = 10.sp, color = colors.textMuted, maxLines = 1)
+        Text(
+            text = title,
+            fontSize = responsive.clampedSp(10f, maxScale = 1.15f),
+            color = colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
         Spacer(modifier = Modifier.height(3.dp))
-        Text(text = value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-        Text(text = detail, fontSize = 9.5.sp, color = colors.textSecondary, maxLines = 1)
+        Text(
+            text = value,
+            fontSize = responsive.clampedSp(16f, maxScale = 1.18f),
+            fontWeight = FontWeight.Bold,
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = detail,
+            fontSize = responsive.clampedSp(9.5f, maxScale = 1.15f),
+            color = colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
