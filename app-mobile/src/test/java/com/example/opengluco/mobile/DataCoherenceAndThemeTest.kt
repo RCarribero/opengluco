@@ -22,9 +22,10 @@ class DataCoherenceAndThemeTest {
         // Default palette must be DarkClinicalPalette
         assertTrue("Default LocalClinicalColors must be DarkClinicalPalette", content.contains("DarkClinicalPalette"))
 
-        // UserSettings default isDarkMode must be true
+        // UserSettings default isDarkMode must be true and sensorDurationDays must default to 15 (Libre Plus)
         val defaultSettings = UserSettings()
         assertTrue("Default theme must be Dark mode (isDarkMode = true)", defaultSettings.isDarkMode)
+        assertEquals("Default sensor duration must be 15 days (Libre Plus)", 15, defaultSettings.sensorDurationDays)
     }
 
     @Test
@@ -159,9 +160,12 @@ class DataCoherenceAndThemeTest {
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/UpdateAvailableDialog.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/ConfigurationDiagnosticsDialog.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/TargetRangeDialog.kt"),
+            File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/SensorDurationDialog.kt"),
+            File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/PatientSelectorComponents.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/MobileStatDetailModal.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/GlucoseEventNotes.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/WearUpdateDialog.kt"),
+            File("src/main/java/com/example/opengluco/mobile/ui/auth/MobileLoginScreen.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/qr/QrScannerScreen.kt"),
             File("src/main/java/com/example/opengluco/mobile/ui/settings/AlarmConfigSection.kt")
         )

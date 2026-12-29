@@ -1,8 +1,9 @@
 package com.example.opengluco.mobile.ui.auth
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -20,15 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -66,6 +67,7 @@ fun MobileLoginScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
@@ -76,59 +78,74 @@ fun MobileLoginScreen(
     val textFieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = colors.textPrimary,
         unfocusedTextColor = colors.textPrimary,
-        focusedContainerColor = colors.surfaceCard,
-        unfocusedContainerColor = colors.surfaceCard,
-        focusedBorderColor = colors.mint,
-        unfocusedBorderColor = colors.surfaceBorder,
+        focusedContainerColor = colors.surfaceSubtle,
+        unfocusedContainerColor = colors.surfaceSubtle,
+        focusedBorderColor = colors.mint.copy(alpha = 0.78f),
+        unfocusedBorderColor = colors.hairlineDivider,
         focusedLabelColor = colors.mint,
         unfocusedLabelColor = colors.textSecondary,
         focusedLeadingIconColor = colors.mint,
-        unfocusedLeadingIconColor = colors.textSecondary,
+        unfocusedLeadingIconColor = colors.textMuted,
         focusedTrailingIconColor = colors.mint,
-        unfocusedTrailingIconColor = colors.textSecondary,
+        unfocusedTrailingIconColor = colors.textMuted,
         cursorColor = colors.mint
     )
-
-    val responsive = ClinicalTheme.responsive
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
-            .systemBarsPadding()
-            .padding(responsive.horizontalPadding),
-        contentAlignment = Alignment.Center
     ) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceOrb),
-            border = BorderStroke(1.dp, colors.surfaceBorder),
+        // Sombreado clinico radial superior 100% edge-to-edge detras de la barra de estado
+        Canvas(
             modifier = Modifier
-                .widthIn(max = responsive.formMaxWidth)
                 .fillMaxWidth()
+                .height(320.dp)
+        ) {
+            val centerAlpha = if (colors.isDark) 0.24f else 0.14f
+            val midAlpha = if (colors.isDark) 0.08f else 0.04f
+            val brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.0f to colors.mint.copy(alpha = centerAlpha),
+                    0.52f to colors.mint.copy(alpha = midAlpha),
+                    1.0f to Color.Transparent
+                ),
+                center = Offset(size.width * 0.5f, 0f),
+                radius = size.width * 0.92f
+            )
+            drawRect(brush = brush)
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+                .imePadding()
+                .padding(horizontal = responsive.horizontalPadding + 6.dp),
+            contentAlignment = Alignment.Center
         ) {
             Column(
                 modifier = Modifier
+                    .widthIn(max = responsive.formMaxWidth)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(if (responsive.isNarrowPhone) 16.dp else 24.dp),
+                    .padding(vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Nano Banana Branding Icon Orb
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(72.dp)
                         .clip(CircleShape)
-                        .background(colors.surfaceCard)
-                        .border(1.dp, colors.surfaceBorder, CircleShape),
+                        .background(colors.surfaceSubtle)
+                        .border(1.dp, colors.hairlineDivider, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     androidx.compose.foundation.Image(
                         painter = androidx.compose.ui.res.painterResource(id = com.example.opengluco.mobile.R.mipmap.ic_launcher),
-                        contentDescription = "Nano Banana OpenGluco",
+                        contentDescription = "OpenGluco",
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(62.dp)
                             .clip(CircleShape)
                     )
                 }
@@ -137,16 +154,16 @@ fun MobileLoginScreen(
 
                 Text(
                     text = "OpenGluco",
-                    fontSize = 26.sp,
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
                 )
                 Text(
-                    text = "Monitor Clínico de Glucosa en Tiempo Real",
+                    text = "Monitor clínico de glucosa en tiempo real",
                     fontSize = 13.sp,
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
+                    modifier = Modifier.padding(top = 4.dp, bottom = 28.dp)
                 )
 
                 OutlinedTextField(
@@ -155,12 +172,13 @@ fun MobileLoginScreen(
                     label = { Text("Correo electrónico") },
                     leadingIcon = { Icon(Icons.Default.Mail, contentDescription = null) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                    shape = RoundedCornerShape(12.dp),
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     colors = textFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 OutlinedTextField(
                     value = password,
@@ -178,14 +196,15 @@ fun MobileLoginScreen(
                     },
                     visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    shape = RoundedCornerShape(12.dp),
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     colors = textFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 if (errorMessage != null) {
                     Text(
-                        text = errorMessage ?: "",
+                        text = errorMessage.orEmpty(),
                         color = colors.urgentCrimson,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
@@ -196,7 +215,7 @@ fun MobileLoginScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 if (isLoading) {
-                    CircularProgressIndicator(color = colors.mint)
+                    CircularProgressIndicator(color = colors.mint, strokeWidth = 2.5.dp)
                 } else {
                     Button(
                         onClick = {
@@ -229,46 +248,48 @@ fun MobileLoginScreen(
                             containerColor = colors.mint,
                             contentColor = if (colors.isDark) Color.Black else Color.White
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(50),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
                     ) {
-                        Text("Iniciar Sesión", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("Iniciar sesión", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                preferencesRepository.saveAuthSession(
-                                    email = "demo@opengluco.org",
-                                    token = "demo_token_mock",
-                                    userId = "demo_patient_1"
-                                )
-                                onLoginSuccess()
-                            }
-                        },
-                        border = BorderStroke(1.dp, colors.mint),
-                        shape = RoundedCornerShape(12.dp),
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.surfaceSubtle)
+                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
+                            .clickable {
+                                scope.launch {
+                                    preferencesRepository.saveAuthSession(
+                                        email = "demo@opengluco.org",
+                                        token = "demo_token_mock",
+                                        userId = "demo_patient_1"
+                                    )
+                                    onLoginSuccess()
+                                }
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "Acceder al Modo Demo Clínico",
+                            text = "Acceder al modo demo clínico",
                             color = colors.mint,
-                            fontSize = 15.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "Protegido por telemetría médica encriptada",
+                    text = "Protegido mediante almacenamiento local cifrado en Android Keystore",
                     fontSize = 11.sp,
                     color = colors.textMuted,
                     textAlign = TextAlign.Center

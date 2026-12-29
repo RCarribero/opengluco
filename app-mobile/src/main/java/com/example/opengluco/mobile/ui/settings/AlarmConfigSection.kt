@@ -1,8 +1,18 @@
 package com.example.opengluco.mobile.ui.settings
 
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,55 +22,50 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.heightIn
-import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,14 +76,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -89,12 +99,9 @@ import com.example.opengluco.core.model.AlarmSeverity
 import com.example.opengluco.core.model.AlarmSoundType
 import com.example.opengluco.core.model.AlarmType
 import com.example.opengluco.core.model.GlucoseAlarm
-import android.net.Uri
-import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import com.example.opengluco.mobile.notification.MobileAlarmNotificationHelper
 import com.example.opengluco.mobile.service.MobileAlarmSyncHelper
+import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
@@ -102,23 +109,9 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToInt
 
-// Paleta clinica oficial
-private val BgCard = Color(0xFF161A22)
-private val BgCardInner = Color(0xFF1E232D)
-private val BorderColor = Color(0xFF2D3748)
-private val TextPrimary = Color(0xFFFFFFFF)
-private val TextSecondary = Color(0xFF94A3B8)
-private val TextMuted = Color(0xFF64748B)
-
-private val ColorMint = Color(0xFF4ADE80)
-private val ColorLowYellow = Color(0xFFFBBF24)
-private val ColorUrgentRed = Color(0xFFEF4444)
-private val ColorAmberHigh = Color(0xFFFBBF24)
-private val ColorOrangeHigh = Color(0xFFFB923C)
-private val ColorArcticCyan = Color(0xFF38BDF8)
-
 /**
- * Seccion de configuracion de alarmas con soporte bidireccional mg/dL y mmol/L.
+ * Seccion de configuracion de alarmas adaptada a Lienzo Unificado (OLED oscuro y modo claro)
+ * con soporte bidireccional mg/dL y mmol/L y sincronizacion con Wear OS.
  */
 @Composable
 fun AlarmConfigSection(
@@ -127,8 +120,10 @@ fun AlarmConfigSection(
     targetLow: Int = 70,
     targetHigh: Int = 180,
     onConfigureTargetRange: (() -> Unit)? = null,
+    createTrigger: Int = 0,
     modifier: Modifier = Modifier
 ) {
+    val colors = ClinicalTheme.colors
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val alarms by alarmRepository.alarmsFlow.collectAsState(initial = emptyList())
@@ -143,58 +138,34 @@ fun AlarmConfigSection(
     var selectedAlarmTypeForCreation by remember { mutableStateOf(AlarmType.LOW) }
     var alarmToEdit by remember { mutableStateOf<GlucoseAlarm?>(null) }
 
-    val lowAlarms = alarms.filter { it.type == AlarmType.LOW }
-    val highAlarms = alarms.filter { it.type == AlarmType.HIGH }
+    val lowAlarms = alarms.filter { it.type == AlarmType.LOW }.sortedBy { it.thresholdMgDl }
+    val highAlarms = alarms.filter { it.type == AlarmType.HIGH }.sortedBy { it.thresholdMgDl }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    text = "Alarmas de Glucosa",
-                    color = TextPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Alertas sonoras y en pantalla (${unit.label})",
-                    color = TextSecondary,
-                    fontSize = 11.5.sp
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(ColorArcticCyan.copy(alpha = 0.15f))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "${alarms.size}/10 activas",
-                    color = ColorArcticCyan,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+    LaunchedEffect(createTrigger) {
+        if (createTrigger > 0 && alarms.size < 10) {
+            selectedAlarmTypeForCreation = if (lowAlarms.size <= highAlarms.size) AlarmType.LOW else AlarmType.HIGH
+            showCreateDialog = true
         }
+    }
 
-        // 0. Resumen Visual de Zonas Clínicas
-        ClinicalRangeVisualCard(
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        // 1. Franja compacta de rango objetivo y estado de cupo
+        ClinicalRangeSummaryStrip(
             unit = unit,
             targetLow = targetLow,
             targetHigh = targetHigh,
+            alarmsCount = alarms.size,
             onConfigureClick = onConfigureTargetRange
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Subseccion: Alarmas de Glucosa Baja
-        AlarmSubsection(
-            title = "Alarmas de Glucosa Baja",
-            subtitle = "Alertas cuando la glucosa desciende de tu objetivo",
-            accentColor = ColorLowYellow,
+        // 2. Bloque de Alarmas de Glucosa Baja (token clinico lowCoral)
+        AlarmGroupSection(
+            overline = "GLUCOSA BAJA",
+            subtitle = "Alertas por debajo de tu rango objetivo",
+            accentColor = colors.lowCoral,
             icon = Icons.Default.WarningAmber,
             alarms = lowAlarms,
             unit = unit,
@@ -207,13 +178,11 @@ fun AlarmConfigSection(
             }
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Subseccion: Alarmas de Glucosa Alta
-        AlarmSubsection(
-            title = "Alarmas de Glucosa Alta",
-            subtitle = "Alertas cuando la glucosa supera tu objetivo",
-            accentColor = ColorAmberHigh,
+        // 3. Bloque de Alarmas de Glucosa Alta (token clinico highAmber)
+        AlarmGroupSection(
+            overline = "GLUCOSA ALTA",
+            subtitle = "Alertas por encima de tu rango objetivo",
+            accentColor = colors.highAmber,
             icon = Icons.Default.NotificationsActive,
             alarms = highAlarms,
             unit = unit,
@@ -227,7 +196,6 @@ fun AlarmConfigSection(
         )
 
         if (alarms.size < 10) {
-            Spacer(modifier = Modifier.height(18.dp))
             Button(
                 onClick = {
                     selectedAlarmTypeForCreation = if (lowAlarms.size <= highAlarms.size) AlarmType.LOW else AlarmType.HIGH
@@ -236,28 +204,27 @@ fun AlarmConfigSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ColorMint,
-                    contentColor = Color.Black
+                    containerColor = colors.mint,
+                    contentColor = if (colors.isDark) Color.Black else Color.White
                 )
             ) {
                 Icon(
-                    Icons.Default.Add,
+                    imageVector = Icons.Default.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Añadir Nueva Alarma",
+                    text = "Añadir nueva alarma",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 13.5.sp
                 )
             }
         }
     }
 
-    // Dialogo de creacion
     if (showCreateDialog) {
         AlarmCreationDialog(
             existingAlarm = null,
@@ -271,7 +238,6 @@ fun AlarmConfigSection(
         )
     }
 
-    // Dialogo de edicion
     if (alarmToEdit != null) {
         AlarmCreationDialog(
             existingAlarm = alarmToEdit,
@@ -287,94 +253,108 @@ fun AlarmConfigSection(
 }
 
 @Composable
-private fun ClinicalRangeVisualCard(
+private fun ClinicalRangeSummaryStrip(
     unit: GlucoseUnit,
-    targetLow: Int = 70,
-    targetHigh: Int = 180,
-    onConfigureClick: (() -> Unit)? = null
+    targetLow: Int,
+    targetHigh: Int,
+    alarmsCount: Int,
+    onConfigureClick: (() -> Unit)?
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = BgCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Rango Objetivo Clínico",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
-                    val targetLabel = if (unit == GlucoseUnit.MMOL) {
-                        String.format(Locale.US, "%.1f - %.1f mmol/L", targetLow / 18.0182, targetHigh / 18.0182)
-                    } else {
-                        "$targetLow - $targetHigh mg/dL"
-                    }
-                    Text(
-                        text = targetLabel,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ColorMint
-                    )
-                }
+    val colors = ClinicalTheme.colors
+    val targetLabel = if (unit == GlucoseUnit.MMOL) {
+        String.format(Locale.US, "%.1f – %.1f mmol/L", targetLow / 18.0182, targetHigh / 18.0182)
+    } else {
+        "$targetLow – $targetHigh mg/dL"
+    }
 
-                if (onConfigureClick != null) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(ColorMint.copy(alpha = 0.15f))
-                            .clickable(onClick = onConfigureClick)
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = "Ajustar Rango",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ColorMint
-                        )
-                    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surfaceSubtle)
+            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "RANGO OBJETIVO · $alarmsCount/10 ALARMAS",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                    color = colors.textMuted
+                )
+                Text(
+                    text = targetLabel,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.mint
+                )
+            }
+            if (onConfigureClick != null) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.mint.copy(alpha = if (colors.isDark) 0.16f else 0.12f))
+                        .clickable(onClick = onConfigureClick)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "Ajustar",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.mint
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            // Barra de 5 Zonas Clínicas
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-            ) {
-                Box(modifier = Modifier.weight(0.15f).fillMaxHeight().background(ColorUrgentRed))
-                Box(modifier = Modifier.weight(0.15f).fillMaxHeight().background(ColorLowYellow))
-                Box(modifier = Modifier.weight(0.40f).fillMaxHeight().background(ColorMint))
-                Box(modifier = Modifier.weight(0.15f).fillMaxHeight().background(ColorAmberHigh))
-                Box(modifier = Modifier.weight(0.15f).fillMaxHeight().background(ColorOrangeHigh))
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                val uLow = if (unit == GlucoseUnit.MMOL) "<3.0 Muy Bajo" else "<54 Muy Bajo"
-                val inRange = if (unit == GlucoseUnit.MMOL) "Objetivo" else "$targetLow-$targetHigh Objetivo"
-                val uHigh = if (unit == GlucoseUnit.MMOL) ">13.9 Muy Alto" else ">250 Muy Alto"
-                Text(uLow, fontSize = 9.sp, color = ColorUrgentRed)
-                Text(inRange, fontSize = 9.sp, color = ColorMint)
-                Text(uHigh, fontSize = 9.sp, color = ColorOrangeHigh)
-            }
+        }
+
+        // Barra oficial de 5 zonas clinicas
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(50)),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Box(modifier = Modifier.weight(0.14f).fillMaxHeight().background(colors.urgentCrimson))
+            Box(modifier = Modifier.weight(0.14f).fillMaxHeight().background(colors.lowCoral))
+            Box(modifier = Modifier.weight(0.44f).fillMaxHeight().background(colors.mint))
+            Box(modifier = Modifier.weight(0.14f).fillMaxHeight().background(colors.highAmber))
+            Box(modifier = Modifier.weight(0.14f).fillMaxHeight().background(colors.veryHighOrange))
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = if (unit == GlucoseUnit.MMOL) "<= 3.0 Muy bajo" else "<= 55 Muy bajo",
+                fontSize = 10.sp,
+                color = colors.urgentCrimson
+            )
+            Text(
+                text = "En rango",
+                fontSize = 10.sp,
+                color = colors.mint
+            )
+            Text(
+                text = if (unit == GlucoseUnit.MMOL) ">= 13.9 Muy alto" else ">= 250 Muy alto",
+                fontSize = 10.sp,
+                color = colors.veryHighOrange
+            )
         }
     }
 }
 
 @Composable
-private fun AlarmSubsection(
-    title: String,
+private fun AlarmGroupSection(
+    overline: String,
     subtitle: String,
     accentColor: Color,
     icon: ImageVector,
@@ -385,116 +365,127 @@ private fun AlarmSubsection(
     onEdit: (GlucoseAlarm) -> Unit,
     onAddClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(BgCard)
-            .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
-            .padding(14.dp)
-    ) {
+    val colors = ClinicalTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .clip(CircleShape)
-                        .background(accentColor.copy(alpha = 0.18f)),
+                        .background(accentColor.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        icon,
+                        imageVector = icon,
                         contentDescription = null,
                         tint = accentColor,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = title,
-                        color = TextPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
+                        text = overline,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.9.sp,
+                        color = colors.textMuted
                     )
                     Text(
                         text = subtitle,
-                        color = TextSecondary,
-                        fontSize = 10.5.sp
+                        fontSize = 11.sp,
+                        color = colors.textSecondary
                     )
                 }
             }
 
             if (alarms.size < GlucoseAlarm.MAX_ALARMS_PER_TYPE) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(accentColor.copy(alpha = 0.15f))
+                        .clip(RoundedCornerShape(50))
+                        .background(accentColor.copy(alpha = if (colors.isDark) 0.16f else 0.12f))
                         .clickable(onClick = onAddClick)
-                        .padding(horizontal = 8.dp, vertical = 5.dp)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Anadir",
-                            tint = accentColor,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(
-                            text = "Anadir",
-                            color = accentColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Añadir",
+                        tint = accentColor,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = "Añadir",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(colors.surfaceSubtle)
+                .border(1.dp, colors.hairlineDivider, RoundedCornerShape(18.dp))
+        ) {
+            if (alarms.isEmpty()) {
+                Text(
+                    text = "Sin alarmas configuradas en esta categoría.",
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
+                )
+            } else {
+                alarms.forEachIndexed { idx, alarm ->
+                    AlarmUnifiedRow(
+                        alarm = alarm,
+                        unit = unit,
+                        onToggle = { onToggle(alarm.id) },
+                        onDelete = { onDelete(alarm.id) },
+                        onClick = { onEdit(alarm) }
+                    )
+                    if (idx < alarms.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            color = colors.hairlineDivider,
+                            thickness = 1.dp
                         )
                     }
                 }
             }
         }
-
-        if (alarms.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(12.dp))
-            alarms.forEach { alarm ->
-                AlarmCard(
-                    alarm = alarm,
-                    unit = unit,
-                    onToggle = { onToggle(alarm.id) },
-                    onDelete = { onDelete(alarm.id) },
-                    onClick = { onEdit(alarm) }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        } else {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "No hay alarmas configuradas para esta categoria.",
-                color = TextMuted,
-                fontSize = 11.5.sp,
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
-        }
     }
 }
 
 @Composable
-private fun AlarmCard(
+private fun AlarmUnifiedRow(
     alarm: GlucoseAlarm,
     unit: GlucoseUnit,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
     onClick: () -> Unit
 ) {
+    val colors = ClinicalTheme.colors
     val haptic = LocalHapticFeedback.current
     val isLow = alarm.type == AlarmType.LOW
 
     val severityColor = when (alarm.severity) {
-        AlarmSeverity.URGENT -> ColorUrgentRed
-        AlarmSeverity.ALERT -> if (isLow) ColorLowYellow else ColorOrangeHigh
-        AlarmSeverity.INFORMATIVE -> ColorArcticCyan
+        AlarmSeverity.URGENT -> colors.urgentCrimson
+        AlarmSeverity.ALERT -> if (isLow) colors.lowCoral else colors.veryHighOrange
+        AlarmSeverity.INFORMATIVE -> colors.arcticCyan
     }
 
     val severityLabel = when (alarm.severity) {
@@ -510,137 +501,119 @@ private fun AlarmCard(
     }
 
     val cooldownText = when (alarm.cooldownMinutes) {
+        0 -> "Sin repetir"
         1 -> "Cada 1 min"
-        2 -> "Cada 2 min"
-        3 -> "Cada 3 min"
-        4 -> "Cada 4 min"
-        5 -> "Cada 5 min"
-        10 -> "Cada 10 min"
-        15 -> "Cada 15 min"
-        30 -> "Cada 30 min"
-        else -> if (alarm.cooldownMinutes > 0) "Cada ${alarm.cooldownMinutes} min" else "No repetir"
+        else -> "Cada ${alarm.cooldownMinutes} min"
     }
 
     val scheduleText = if (alarm.isAllDay) {
-        "24 horas"
+        "24h"
     } else {
-        "${alarm.activeStartHour.toString().padStart(2, '0')}:${alarm.activeStartMinute.toString().padStart(2, '0')} - ${alarm.activeEndHour.toString().padStart(2, '0')}:${alarm.activeEndMinute.toString().padStart(2, '0')}"
+        "${alarm.activeStartHour.toString().padStart(2, '0')}:${alarm.activeStartMinute.toString().padStart(2, '0')}–${alarm.activeEndHour.toString().padStart(2, '0')}:${alarm.activeEndMinute.toString().padStart(2, '0')}"
     }
+
+    val soundTag = if (alarm.soundType != AlarmSoundType.DEFAULT) {
+        if (alarm.soundType == AlarmSoundType.CUSTOM && !alarm.customSoundName.isNullOrBlank()) {
+            alarm.customSoundName
+        } else {
+            alarm.soundType.label
+        }
+    } else null
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(BgCardInner)
-            .border(1.dp, if (alarm.enabled) severityColor.copy(alpha = 0.35f) else BorderColor, RoundedCornerShape(12.dp))
             .clickable {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .padding(12.dp),
+            .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Indicador de severidad / valor
         Box(
             modifier = Modifier
-                .size(4.dp, 40.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(if (alarm.enabled) severityColor else TextMuted)
+                .width(3.5.dp)
+                .height(38.dp)
+                .clip(RoundedCornerShape(50))
+                .background(if (alarm.enabled) severityColor else colors.textMuted.copy(alpha = 0.45f))
         )
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     text = valueDisplay,
-                    color = if (alarm.enabled) TextPrimary else TextMuted,
-                    fontSize = 17.sp,
+                    color = if (alarm.enabled) colors.textPrimary else colors.textMuted,
+                    fontSize = 16.5.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(severityColor.copy(alpha = if (alarm.enabled) 0.18f else 0.08f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(severityColor.copy(alpha = if (alarm.enabled) 0.16f else 0.08f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = severityLabel,
-                        color = if (alarm.enabled) severityColor else TextMuted,
-                        fontSize = 10.5.sp,
+                        color = if (alarm.enabled) severityColor else colors.textMuted,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Icon(
-                    Icons.Default.AccessTime,
+                    imageVector = Icons.Default.AccessTime,
                     contentDescription = null,
-                    tint = TextMuted,
-                    modifier = Modifier.size(11.dp)
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(11.5.dp)
                 )
-                Spacer(modifier = Modifier.width(3.dp))
                 Text(
-                    text = scheduleText,
-                    color = TextSecondary,
-                    fontSize = 11.sp
+                    text = "$scheduleText · $cooldownText" + (if (soundTag != null) " · $soundTag" else ""),
+                    color = colors.textSecondary,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "-  $cooldownText",
-                    color = TextSecondary,
-                    fontSize = 11.sp
-                )
-                if (alarm.soundType != AlarmSoundType.DEFAULT) {
-                    val label = if (alarm.soundType == AlarmSoundType.CUSTOM && !alarm.customSoundName.isNullOrBlank()) {
-                        alarm.customSoundName
-                    } else {
-                        alarm.soundType.label
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "-  $label",
-                        color = ColorArcticCyan,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(
-                checked = alarm.enabled,
-                onCheckedChange = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onToggle()
-                },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = severityColor,
-                    uncheckedThumbColor = TextMuted,
-                    uncheckedTrackColor = BgCard
-                )
+        Switch(
+            checked = alarm.enabled,
+            onCheckedChange = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggle()
+            },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = if (colors.isDark) Color.Black else Color.White,
+                checkedTrackColor = severityColor,
+                uncheckedThumbColor = colors.textMuted,
+                uncheckedTrackColor = colors.surfaceElevated,
+                uncheckedBorderColor = colors.hairlineDivider
             )
-            Spacer(modifier = Modifier.width(4.dp))
-            IconButton(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onDelete()
-                },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = "Eliminar",
-                    tint = TextMuted,
-                    modifier = Modifier.size(17.dp)
-                )
-            }
+        )
+
+        IconButton(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onDelete()
+            },
+            modifier = Modifier.size(34.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.DeleteOutline,
+                contentDescription = "Eliminar alarma",
+                tint = colors.textMuted,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
@@ -679,14 +652,12 @@ private fun getFileNameFromUri(context: android.content.Context, uri: Uri): Stri
 }
 
 /**
- * Dialogo modal de creacion / edicion con:
- * 1. Soporte completo de unidades (mg/dL o mmol/L).
- * 2. Entrada de teclado directa editable tocando el numero.
- * 3. Deslizador sincronizado en tiempo real.
- * 4. Botones de preajuste clinico rapido.
- * 5. Selector visual de severidad (Urgente, Alerta, Informativa).
+ * Pantalla completa edge-to-edge de creacion / edicion de alarma en Lienzo Unificado:
+ * - Halo radial dinamico segun severidad
+ * - Repeticion por pildoras de un toque (sin ExposedDropdownMenuBox)
+ * - Sonido mediante Bottom Sheet con vista previa Play/Stop por tono y audio propio
+ * - Selector horario 24h con controles +/- sin fallos de cursor
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlarmCreationDialog(
     existingAlarm: GlucoseAlarm?,
@@ -695,12 +666,13 @@ fun AlarmCreationDialog(
     onDismiss: () -> Unit,
     onSave: (GlucoseAlarm) -> Unit
 ) {
+    val colors = ClinicalTheme.colors
+    val responsive = ClinicalTheme.responsive
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     var alarmType by remember { mutableStateOf(existingAlarm?.type ?: initialType) }
     val isMmol = unit == GlucoseUnit.MMOL
 
-    // Umbral interno en mg/dL (rango 40..400)
     var thresholdMgDl by remember {
         mutableFloatStateOf(
             existingAlarm?.thresholdMgDl?.toFloat()
@@ -708,13 +680,12 @@ fun AlarmCreationDialog(
         )
     }
 
-    // Texto editable directamente por el usuario
     var textInput by remember(thresholdMgDl, unit) {
         mutableStateOf(
             if (isMmol) {
                 String.format(Locale.US, "%.1f", thresholdMgDl / 18.0182)
             } else {
-                thresholdMgDl.toInt().toString()
+                thresholdMgDl.roundToInt().toString()
             }
         )
     }
@@ -730,9 +701,8 @@ fun AlarmCreationDialog(
     var endHour by remember { mutableIntStateOf(existingAlarm?.activeEndHour ?: 8) }
     var endMinute by remember { mutableIntStateOf(existingAlarm?.activeEndMinute ?: 0) }
 
-    var expandedCooldown by remember { mutableStateOf(false) }
-    var expandedSound by remember { mutableStateOf(false) }
-    var isPreviewPlaying by remember { mutableStateOf(false) }
+    var showSoundPickerSheet by remember { mutableStateOf(false) }
+    var previewingSound by remember { mutableStateOf<AlarmSoundType?>(null) }
 
     val audioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -750,7 +720,7 @@ fun AlarmCreationDialog(
                     severity = severity,
                     customSoundUri = customSoundUri
                 )
-                isPreviewPlaying = true
+                previewingSound = AlarmSoundType.CUSTOM
             }
         }
     }
@@ -761,242 +731,286 @@ fun AlarmCreationDialog(
         }
     }
 
-    // Color dinamico segun severidad y nivel
-    val dynamicColor = when (severity) {
-        AlarmSeverity.URGENT -> ColorUrgentRed
-        AlarmSeverity.ALERT -> if (alarmType == AlarmType.LOW) ColorLowYellow else ColorOrangeHigh
-        AlarmSeverity.INFORMATIVE -> ColorArcticCyan
+    val rawDynamicColor = when (severity) {
+        AlarmSeverity.URGENT -> colors.urgentCrimson
+        AlarmSeverity.ALERT -> if (alarmType == AlarmType.LOW) colors.lowCoral else colors.veryHighOrange
+        AlarmSeverity.INFORMATIVE -> colors.arcticCyan
     }
-
-    val categoryTag = when {
-        thresholdMgDl <= 55 -> "[HIPOGLUCEMIA URGENTE]"
-        thresholdMgDl < 70 -> "[GLUCOSA BAJA]"
-        thresholdMgDl in 70.0..180.0 -> "[RANGO OBJETIVO]"
-        thresholdMgDl <= 250 -> "[GLUCOSA ELEVADA]"
-        else -> "[HIPERGLUCEMIA URGENTE]"
-    }
-
-    val cooldownOptions = listOf(
-        1 to "1 minuto",
-        2 to "2 minutos",
-        3 to "3 minutos",
-        4 to "4 minutos",
-        5 to "5 minutos",
-        10 to "10 minutos",
-        15 to "15 minutos",
-        30 to "30 minutos",
-        0 to "No repetir"
+    val dynamicColor by animateColorAsState(
+        targetValue = rawDynamicColor,
+        animationSpec = tween(240),
+        label = "alarmEditorWash"
     )
 
-    val cooldownLabel = cooldownOptions.find { it.first == cooldownMinutes }?.second ?: if (cooldownMinutes > 0) "$cooldownMinutes minutos" else "No repetir"
+    val categoryTag = when {
+        thresholdMgDl <= 55f -> "Hipoglucemia urgente"
+        thresholdMgDl < 70f -> "Glucosa baja"
+        thresholdMgDl <= 180f -> "Rango objetivo"
+        thresholdMgDl < 250f -> "Glucosa elevada"
+        else -> "Hiperglucemia muy alta"
+    }
 
-    val responsive = ClinicalTheme.responsive
+    val cooldownOptions = remember {
+        listOf(
+            1 to "1 min",
+            3 to "3 min",
+            5 to "5 min",
+            10 to "10 min",
+            15 to "15 min",
+            30 to "30 min",
+            0 to "No repetir"
+        )
+    }
+
+    val displaySoundText = if (soundType == AlarmSoundType.CUSTOM && !customSoundName.isNullOrBlank()) {
+        customSoundName ?: soundType.label
+    } else {
+        soundType.label
+    }
 
     Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        onDismissRequest = {
+            MobileAlarmNotificationHelper.stopPreview()
+            onDismiss()
+        },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color(0xFF0A0C10)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.background)
         ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.TopCenter
+            // Sombreado clinico radial superior edge-to-edge
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
             ) {
-                Column(
+                val centerAlpha = if (colors.isDark) 0.24f else 0.14f
+                val midAlpha = if (colors.isDark) 0.08f else 0.04f
+                val brush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.0f to dynamicColor.copy(alpha = centerAlpha),
+                        0.50f to dynamicColor.copy(alpha = midAlpha),
+                        1.0f to Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.5f, 0f),
+                    radius = size.width * 0.90f
+                )
+                drawRect(brush = brush)
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Top Bar limpia Lienzo Unificado
+                Row(
                     modifier = Modifier
                         .widthIn(max = responsive.settingsMaxWidth)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(if (responsive.isNarrowPhone) 16.dp else 20.dp)
-                ) {
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceSubtle)
+                            .border(1.dp, colors.hairlineDivider, CircleShape)
+                            .clickable {
+                                MobileAlarmNotificationHelper.stopPreview()
+                                onDismiss()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (existingAlarm == null) "Nueva Alarma" else "Editar Alarma",
-                            color = TextPrimary,
+                            text = if (existingAlarm == null) "Nueva alarma" else "Editar alarma",
+                            color = colors.textPrimary,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Configuracion de disparo (${unit.label})",
-                            color = TextSecondary,
-                            fontSize = 12.sp
-                        )
-                    }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar",
-                            tint = TextSecondary,
-                            modifier = Modifier.size(18.dp)
+                            text = "Configuración de umbral y sonido (${unit.label})",
+                            color = colors.textSecondary,
+                            fontSize = 11.5.sp
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 1. Selector de Tipo de Alarma (Baja vs Alta)
-                Row(
+                Column(
                     modifier = Modifier
+                        .widthIn(max = responsive.settingsMaxWidth)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(BgCard)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (alarmType == AlarmType.LOW) ColorLowYellow.copy(alpha = 0.25f) else Color.Transparent)
-                            .clickable {
-                                alarmType = AlarmType.LOW
-                                if (thresholdMgDl > 100) {
-                                    thresholdMgDl = 70f
-                                    textInput = if (isMmol) String.format(Locale.US, "%.1f", 70f / 18.0182) else "70"
-                                }
-                            }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Glucosa Baja",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (alarmType == AlarmType.LOW) ColorLowYellow else TextSecondary
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (alarmType == AlarmType.HIGH) ColorAmberHigh.copy(alpha = 0.25f) else Color.Transparent)
-                            .clickable {
-                                alarmType = AlarmType.HIGH
-                                if (thresholdMgDl < 140) {
-                                    thresholdMgDl = 180f
-                                    textInput = if (isMmol) String.format(Locale.US, "%.1f", 180f / 18.0182) else "180"
-                                }
-                            }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Glucosa Alta",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (alarmType == AlarmType.HIGH) ColorAmberHigh else TextSecondary
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // 2. Tarjeta Interactiva de Umbral con ENTRADA NUMERICA DIRECTA y DESLIZADOR
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = BgCard),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, dynamicColor.copy(alpha = 0.40f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
+                    // 1. Selector Baja vs Alta en pildora segmentada
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.surfaceSubtle)
+                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = "Umbral de Disparo",
-                            color = TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Campo de Texto Grande y Directamente Editable
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            OutlinedTextField(
-                                value = textInput,
-                                onValueChange = { input ->
-                                    textInput = input
-                                    if (isMmol) {
-                                        val parsed = input.replace(',', '.').toDoubleOrNull()
-                                        if (parsed != null && parsed in 2.2..22.2) {
-                                            thresholdMgDl = (parsed * 18.0182).toFloat().coerceIn(40f, 400f)
-                                        }
-                                    } else {
-                                        val parsed = input.toIntOrNull()
-                                        if (parsed != null && parsed in 40..400) {
-                                            thresholdMgDl = parsed.toFloat()
-                                        }
+                        val isLowSelected = alarmType == AlarmType.LOW
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (isLowSelected) colors.lowCoral.copy(alpha = 0.20f) else Color.Transparent)
+                                .clickable {
+                                    alarmType = AlarmType.LOW
+                                    if (thresholdMgDl > 100f) {
+                                        thresholdMgDl = 70f
+                                        textInput = if (isMmol) String.format(Locale.US, "%.1f", 70f / 18.0182) else "70"
                                     }
-                                },
-                                textStyle = LocalTextStyle.current.copy(
-                                    fontSize = 36.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = dynamicColor,
-                                    textAlign = TextAlign.Center
-                                ),
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = if (isMmol) KeyboardType.Decimal else KeyboardType.Number
-                                ),
-                                singleLine = true,
-                                modifier = Modifier.width(140.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = dynamicColor,
-                                    unfocusedBorderColor = BorderColor,
-                                    focusedContainerColor = BgCardInner,
-                                    unfocusedContainerColor = BgCardInner
-                                )
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Text(
-                                text = unit.label,
-                                color = TextSecondary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                                text = "Glucosa baja",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isLowSelected) colors.lowCoral else colors.textSecondary
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Toca el numero para escribirlo directamente",
-                            color = TextMuted,
-                            fontSize = 10.5.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Tag de categoria clinica
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(dynamicColor.copy(alpha = 0.15f))
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (!isLowSelected) colors.highAmber.copy(alpha = 0.20f) else Color.Transparent)
+                                .clickable {
+                                    alarmType = AlarmType.HIGH
+                                    if (thresholdMgDl < 140f) {
+                                        thresholdMgDl = 180f
+                                        textInput = if (isMmol) String.format(Locale.US, "%.1f", 180f / 18.0182) else "180"
+                                    }
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Glucosa alta",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (!isLowSelected) colors.highAmber else colors.textSecondary
+                            )
+                        }
+                    }
+
+                    // 2. Hero de Umbral editable + Slider sincronizado
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(colors.surfaceSubtle)
+                            .border(1.dp, dynamicColor.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                            .padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "UMBRAL DE DISPARO",
+                            color = colors.textMuted,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(126.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(colors.surfaceElevated)
+                                    .border(1.dp, dynamicColor.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                BasicTextField(
+                                    value = textInput,
+                                    onValueChange = { input ->
+                                        textInput = input.take(5)
+                                        if (isMmol) {
+                                            val parsed = input.replace(',', '.').toDoubleOrNull()
+                                            if (parsed != null && parsed in 2.2..22.2) {
+                                                thresholdMgDl = (parsed * 18.0182).toFloat().coerceIn(40f, 400f)
+                                            }
+                                        } else {
+                                            val parsed = input.toIntOrNull()
+                                            if (parsed != null && parsed in 40..400) {
+                                                thresholdMgDl = parsed.toFloat()
+                                            }
+                                        }
+                                    },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = if (isMmol) KeyboardType.Decimal else KeyboardType.Number
+                                    ),
+                                    textStyle = TextStyle(
+                                        fontSize = 34.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = dynamicColor,
+                                        textAlign = TextAlign.Center
+                                    ),
+                                    cursorBrush = SolidColor(dynamicColor),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = unit.label,
+                                color = colors.textSecondary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(bottom = 10.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(dynamicColor.copy(alpha = 0.14f))
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = categoryTag,
                                 color = dynamicColor,
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Deslizador continuo
                         if (isMmol) {
                             val currentMmol = thresholdMgDl / 18.0182f
                             Slider(
@@ -1011,7 +1025,7 @@ fun AlarmCreationDialog(
                                 colors = SliderDefaults.colors(
                                     thumbColor = dynamicColor,
                                     activeTrackColor = dynamicColor,
-                                    inactiveTrackColor = BorderColor
+                                    inactiveTrackColor = colors.hairlineDivider
                                 )
                             )
                         } else {
@@ -1027,570 +1041,750 @@ fun AlarmCreationDialog(
                                 colors = SliderDefaults.colors(
                                     thumbColor = dynamicColor,
                                     activeTrackColor = dynamicColor,
-                                    inactiveTrackColor = BorderColor
+                                    inactiveTrackColor = colors.hairlineDivider
                                 )
                             )
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // 3. Preajustes Clinicos Rapidos
-                Text("Preajustes Rapidos", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (alarmType == AlarmType.LOW) {
-                        val presets = listOf(
-                            Triple(55f, "55", AlarmSeverity.URGENT),
-                            Triple(70f, "70", AlarmSeverity.ALERT),
-                            Triple(80f, "80", AlarmSeverity.INFORMATIVE)
+                    // 3. Preajustes rapidos (etiquetas en espanol limpio)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "PREAJUSTES RÁPIDOS",
+                            color = colors.textMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp
                         )
-                        presets.forEach { (mgVal, labelMg, sev) ->
-                            val label = if (isMmol) String.format(Locale.US, "%.1f", mgVal / 18.0182) else labelMg
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(BgCard)
-                                    .border(1.dp, if (thresholdMgDl.roundToInt() == mgVal.roundToInt()) dynamicColor else BorderColor, RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        thresholdMgDl = mgVal
-                                        severity = sev
-                                        textInput = if (isMmol) String.format(Locale.US, "%.1f", mgVal / 18.0182) else mgVal.toInt().toString()
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(text = "$label ${unit.label}", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                    Text(text = sev.name, color = TextMuted, fontSize = 9.sp)
-                                }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val presets = if (alarmType == AlarmType.LOW) {
+                                listOf(
+                                    Triple(55f, "Urgente", AlarmSeverity.URGENT),
+                                    Triple(70f, "Alerta", AlarmSeverity.ALERT),
+                                    Triple(80f, "Informativa", AlarmSeverity.INFORMATIVE)
+                                )
+                            } else {
+                                listOf(
+                                    Triple(160f, "Informativa", AlarmSeverity.INFORMATIVE),
+                                    Triple(180f, "Alerta", AlarmSeverity.ALERT),
+                                    Triple(240f, "Urgente", AlarmSeverity.URGENT)
+                                )
                             }
-                        }
-                    } else {
-                        val presets = listOf(
-                            Triple(160f, "160", AlarmSeverity.INFORMATIVE),
-                            Triple(180f, "180", AlarmSeverity.ALERT),
-                            Triple(240f, "240", AlarmSeverity.URGENT)
-                        )
-                        presets.forEach { (mgVal, labelMg, sev) ->
-                            val label = if (isMmol) String.format(Locale.US, "%.1f", mgVal / 18.0182) else labelMg
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(BgCard)
-                                    .border(1.dp, if (thresholdMgDl.roundToInt() == mgVal.roundToInt()) dynamicColor else BorderColor, RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        thresholdMgDl = mgVal
-                                        severity = sev
-                                        textInput = if (isMmol) String.format(Locale.US, "%.1f", mgVal / 18.0182) else mgVal.toInt().toString()
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(text = "$label ${unit.label}", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                    Text(text = sev.name, color = TextMuted, fontSize = 9.sp)
+                            presets.forEach { (mgVal, sevLabel, sev) ->
+                                val isPresetActive = thresholdMgDl.roundToInt() == mgVal.roundToInt()
+                                val valLabel = if (isMmol) String.format(Locale.US, "%.1f", mgVal / 18.0182) else mgVal.roundToInt().toString()
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (isPresetActive) dynamicColor.copy(alpha = 0.14f) else colors.surfaceSubtle)
+                                        .border(
+                                            if (isPresetActive) 1.2.dp else 1.dp,
+                                            if (isPresetActive) dynamicColor.copy(alpha = 0.70f) else colors.hairlineDivider,
+                                            RoundedCornerShape(14.dp)
+                                        )
+                                        .clickable {
+                                            thresholdMgDl = mgVal
+                                            severity = sev
+                                            textInput = valLabel
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        .padding(vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "$valLabel ${unit.label}",
+                                        color = if (isPresetActive) dynamicColor else colors.textPrimary,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = sevLabel,
+                                        color = colors.textSecondary,
+                                        fontSize = 10.sp
+                                    )
                                 }
                             }
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // 4. Selector de Severidad con Tarjetas Descriptivas
-                Text("Severidad y Comportamiento", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val severityCards = listOf(
-                        Triple(AlarmSeverity.URGENT, "Urgente (Rojo)", "Vibracion continua y sonido de maxima prioridad"),
-                        Triple(AlarmSeverity.ALERT, "Alerta (Amarillo/Naranja)", "Aviso sonoro prioritario en pantalla y reloj"),
-                        Triple(AlarmSeverity.INFORMATIVE, "Informativa (Azul)", "Notificacion silenciosa y discreta")
-                    )
-
-                    severityCards.forEach { (sev, title, desc) ->
-                        val isSelected = severity == sev
-                        val sColor = when (sev) {
-                            AlarmSeverity.URGENT -> ColorUrgentRed
-                            AlarmSeverity.ALERT -> ColorOrangeHigh
-                            AlarmSeverity.INFORMATIVE -> ColorArcticCyan
+                    // 4. Severidad y comportamiento
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "SEVERIDAD Y COMPORTAMIENTO",
+                            color = colors.textMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp
+                        )
+                        val severityCards = listOf(
+                            Triple(AlarmSeverity.URGENT, "Urgente", "Vibración continua y aviso de máxima prioridad"),
+                            Triple(AlarmSeverity.ALERT, "Alerta", "Aviso sonoro prioritario en móvil y reloj"),
+                            Triple(AlarmSeverity.INFORMATIVE, "Informativa", "Notificación discreta y menos intrusiva")
+                        )
+                        severityCards.forEach { (sev, title, desc) ->
+                            val isSelected = severity == sev
+                            val sColor = when (sev) {
+                                AlarmSeverity.URGENT -> colors.urgentCrimson
+                                AlarmSeverity.ALERT -> if (alarmType == AlarmType.LOW) colors.lowCoral else colors.veryHighOrange
+                                AlarmSeverity.INFORMATIVE -> colors.arcticCyan
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (isSelected) sColor.copy(alpha = 0.14f) else colors.surfaceSubtle)
+                                    .border(
+                                        if (isSelected) 1.2.dp else 1.dp,
+                                        if (isSelected) sColor.copy(alpha = 0.72f) else colors.hairlineDivider,
+                                        RoundedCornerShape(16.dp)
+                                    )
+                                    .clickable {
+                                        severity = sev
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) sColor else sColor.copy(alpha = 0.18f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = if (colors.isDark) Color.Black else Color.White,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = title,
+                                        color = if (isSelected) colors.textPrimary else colors.textSecondary,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = desc,
+                                        color = colors.textMuted,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
                         }
+                    }
 
+                    // 5. Repeticion mediante pildoras de un toque (sin ExposedDropdownMenuBox)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "INTERVALO DE REPETICIÓN",
+                            color = colors.textMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp
+                        )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (isSelected) sColor.copy(alpha = 0.12f) else BgCard)
-                                .border(1.dp, if (isSelected) sColor else BorderColor, RoundedCornerShape(12.dp))
-                                .clickable {
-                                    severity = sev
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            cooldownOptions.forEach { (mins, label) ->
+                                val selected = cooldownMinutes == mins
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (selected) colors.mint.copy(alpha = 0.16f) else colors.surfaceSubtle)
+                                        .border(
+                                            if (selected) 1.2.dp else 1.dp,
+                                            if (selected) colors.mint.copy(alpha = 0.70f) else colors.hairlineDivider,
+                                            RoundedCornerShape(50)
+                                        )
+                                        .clickable {
+                                            cooldownMinutes = mins
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        .padding(horizontal = 13.dp, vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) colors.mint else colors.textSecondary
+                                    )
                                 }
-                                .padding(12.dp),
+                            }
+                        }
+                    }
+
+                    // 6. Sonido de la alarma: fila tactil que abre Bottom Sheet con preview Play/Stop
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "SONIDO DE LA ALARMA",
+                            color = colors.textMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.surfaceSubtle)
+                                .border(1.dp, colors.hairlineDivider, RoundedCornerShape(16.dp))
+                                .clickable { showSoundPickerSheet = true }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(24.dp)
+                                    .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(sColor.copy(alpha = if (isSelected) 1f else 0.2f)),
+                                    .background(colors.arcticCyan.copy(alpha = 0.14f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (isSelected) {
-                                    Text("v", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                }
+                                Icon(
+                                    imageVector = Icons.Default.MusicNote,
+                                    contentDescription = null,
+                                    tint = colors.arcticCyan,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = title,
-                                    color = if (isSelected) TextPrimary else TextSecondary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
+                                    text = displaySoundText,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = desc,
-                                    color = TextMuted,
-                                    fontSize = 10.5.sp
+                                    text = "Toca para elegir tono o audio del móvil",
+                                    fontSize = 11.sp,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            if (soundType != AlarmSoundType.SILENT) {
+                                val isPlayingCurrent = previewingSound == soundType
+                                IconButton(
+                                    onClick = {
+                                        if (isPlayingCurrent) {
+                                            MobileAlarmNotificationHelper.stopPreview()
+                                            previewingSound = null
+                                        } else {
+                                            MobileAlarmNotificationHelper.previewSound(
+                                                context = context,
+                                                soundType = soundType,
+                                                severity = severity,
+                                                customSoundUri = customSoundUri
+                                            )
+                                            previewingSound = soundType
+                                        }
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPlayingCurrent) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                        contentDescription = if (isPlayingCurrent) "Detener prueba" else "Probar sonido",
+                                        tint = if (isPlayingCurrent) colors.lowCoral else colors.mint,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    // 7. Horario activo (24 horas vs franja horaria 24h con controles +/-)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(colors.surfaceSubtle)
+                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(18.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Schedule,
+                                    contentDescription = null,
+                                    tint = colors.mint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "Activa 24 horas",
+                                        color = colors.textPrimary,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "Monitorización continua todo el día",
+                                        color = colors.textSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = isAllDay,
+                                onCheckedChange = { isAllDay = it },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = if (colors.isDark) Color.Black else Color.White,
+                                    checkedTrackColor = colors.mint,
+                                    uncheckedThumbColor = colors.textMuted,
+                                    uncheckedTrackColor = colors.surfaceElevated,
+                                    uncheckedBorderColor = colors.hairlineDivider
+                                )
+                            )
+                        }
+
+                        if (!isAllDay) {
+                            HorizontalDivider(color = colors.hairlineDivider, thickness = 1.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                TimeStepperBlock(
+                                    label = "Inicio (24h)",
+                                    hour = startHour,
+                                    minute = startMinute,
+                                    onChange = { h, m -> startHour = h; startMinute = m },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TimeStepperBlock(
+                                    label = "Fin (24h)",
+                                    hour = endHour,
+                                    minute = endMinute,
+                                    onChange = { h, m -> endHour = h; endMinute = m },
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // 5. Cooldown / Repeticion
-                Text("Intervalo de Repeticion", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(6.dp))
-                ExposedDropdownMenuBox(
-                    expanded = expandedCooldown,
-                    onExpandedChange = { expandedCooldown = it }
-                ) {
-                    OutlinedTextField(
-                        value = cooldownLabel,
-                        onValueChange = {},
-                        readOnly = true,
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCooldown) },
-                        modifier = Modifier
-                            .menuAnchor()
-                            .fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ColorMint,
-                            unfocusedBorderColor = BorderColor,
-                            focusedTextColor = TextPrimary,
-                            unfocusedTextColor = TextPrimary,
-                            focusedContainerColor = BgCard,
-                            unfocusedContainerColor = BgCard
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    ExposedDropdownMenu(
-                        expanded = expandedCooldown,
-                        onDismissRequest = { expandedCooldown = false }
-                    ) {
-                        cooldownOptions.forEach { (minutes, label) ->
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    cooldownMinutes = minutes
-                                    expandedCooldown = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // 6. Sonido de la Alarma (Personalizable con Vista Previa y Audios Propios)
-                Text("Sonido de la Alarma", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        ExposedDropdownMenuBox(
-                            expanded = expandedSound,
-                            onExpandedChange = { expandedSound = it }
-                        ) {
-                            val displaySoundText = if (soundType == AlarmSoundType.CUSTOM && !customSoundName.isNullOrBlank()) {
-                                "Movil: $customSoundName"
-                            } else {
-                                soundType.label
-                            }
-                            OutlinedTextField(
-                                value = displaySoundText,
-                                onValueChange = {},
-                                readOnly = true,
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSound) },
-                                modifier = Modifier
-                                    .menuAnchor()
-                                    .fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = ColorMint,
-                                    unfocusedBorderColor = BorderColor,
-                                    focusedTextColor = TextPrimary,
-                                    unfocusedTextColor = TextPrimary,
-                                    focusedContainerColor = BgCard,
-                                    unfocusedContainerColor = BgCard
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            ExposedDropdownMenu(
-                                expanded = expandedSound,
-                                onDismissRequest = { expandedSound = false }
-                            ) {
-                                AlarmSoundType.values().forEach { st ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Column {
-                                                Text(st.label, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                                val detail = when (st) {
-                                                    AlarmSoundType.DEFAULT -> "Segun severidad: ${
-                                                        when (severity) {
-                                                            AlarmSeverity.URGENT -> "Sirena Extrema"
-                                                            AlarmSeverity.ALERT -> "Sirena Medica"
-                                                            AlarmSeverity.INFORMATIVE -> "Alerta Estandar"
-                                                        }
-                                                    }"
-                                                    AlarmSoundType.CUSTOM -> if (!customSoundName.isNullOrBlank()) "Archivo: $customSoundName" else "Elegir archivo del telefono (MP3, WAV, OGG...)"
-                                                    AlarmSoundType.URGENT_EXTREME -> "Pitido muy fuerte y llamativo (maxima urgencia)"
-                                                    AlarmSoundType.URGENT_MEDICAL -> "Sirena clinica de hospital"
-                                                    AlarmSoundType.ALERT_STANDARD -> "Doble tono clinico fuera de rango"
-                                                    AlarmSoundType.DISCRETE_CHIME -> "Aviso corto y suave"
-                                                    AlarmSoundType.SILENT -> "Sin sonido, solo notificacion y vibracion"
-                                                }
-                                                Text(detail, color = TextMuted, fontSize = 10.5.sp)
-                                            }
-                                        },
-                                        onClick = {
-                                            soundType = st
-                                            expandedSound = false
-                                            MobileAlarmNotificationHelper.stopPreview()
-                                            isPreviewPlaying = false
-                                            if (st == AlarmSoundType.CUSTOM && customSoundUri == null) {
-                                                audioPickerLauncher.launch("audio/*")
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (soundType != AlarmSoundType.SILENT) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        IconButton(
-                            onClick = {
-                                if (isPreviewPlaying) {
-                                    MobileAlarmNotificationHelper.stopPreview()
-                                    isPreviewPlaying = false
-                                } else {
-                                    MobileAlarmNotificationHelper.previewSound(
-                                        context = context,
-                                        soundType = soundType,
-                                        severity = severity,
-                                        customSoundUri = customSoundUri
-                                    )
-                                    isPreviewPlaying = true
-                                }
-                            },
-                            modifier = Modifier
-                                .size(50.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (isPreviewPlaying) ColorMint.copy(alpha = 0.2f) else BgCard)
-                                .border(1.dp, if (isPreviewPlaying) ColorMint else BorderColor, RoundedCornerShape(12.dp))
-                        ) {
-                            Icon(
-                                imageVector = if (isPreviewPlaying) Icons.Default.Close else Icons.Default.NotificationsActive,
-                                contentDescription = if (isPreviewPlaying) "Detener prueba" else "Probar sonido",
-                                tint = if (isPreviewPlaying) ColorMint else TextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (soundType == AlarmSoundType.CUSTOM) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = {
-                            MobileAlarmNotificationHelper.stopPreview()
-                            isPreviewPlaying = false
-                            audioPickerLauncher.launch("audio/*")
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(42.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = BgCardInner,
-                            contentColor = ColorArcticCyan
-                        ),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, ColorArcticCyan.copy(alpha = 0.4f))
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                            tint = ColorArcticCyan
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (customSoundName.isNullOrBlank()) "Elegir archivo de audio de mi movil..." else "Cambiar audio ($customSoundName)",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // 7. Horario Activo (24 Horas vs Personalizado)
+                // Footer fijo con pildoras Cancelar / Guardar
+                HorizontalDivider(color = colors.hairlineDivider, thickness = 1.dp)
                 Row(
                     modifier = Modifier
+                        .widthIn(max = responsive.settingsMaxWidth)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(BgCard)
-                        .border(1.dp, BorderColor, RoundedCornerShape(12.dp))
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Schedule,
-                            contentDescription = null,
-                            tint = ColorMint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text("Activa 24 Horas", color = TextPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                            Text("Monitoreo continuo ininterrumpido", color = TextMuted, fontSize = 10.5.sp)
-                        }
-                    }
-                    Switch(
-                        checked = isAllDay,
-                        onCheckedChange = { isAllDay = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = ColorMint,
-                            uncheckedThumbColor = TextMuted,
-                            uncheckedTrackColor = BgCardInner
-                        )
-                    )
-                }
-
-                if (!isAllDay) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(BgCardInner)
-                            .border(1.dp, BorderColor, RoundedCornerShape(12.dp))
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.surfaceSubtle)
+                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
+                            .clickable {
+                                MobileAlarmNotificationHelper.stopPreview()
+                                onDismiss()
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Hora Inicio", color = TextSecondary, fontSize = 11.sp)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedTextField(
-                                    value = startHour.toString().padStart(2, '0'),
-                                    onValueChange = { v ->
-                                        val num = v.toIntOrNull()
-                                        if (num != null && num in 0..23) startHour = num
-                                    },
-                                    modifier = Modifier.width(55.dp),
-                                    singleLine = true,
-                                    textStyle = LocalTextStyle.current.copy(color = TextPrimary, textAlign = TextAlign.Center)
-                                )
-                                Text(" : ", color = TextPrimary, fontWeight = FontWeight.Bold)
-                                OutlinedTextField(
-                                    value = startMinute.toString().padStart(2, '0'),
-                                    onValueChange = { v ->
-                                        val num = v.toIntOrNull()
-                                        if (num != null && num in 0..59) startMinute = num
-                                    },
-                                    modifier = Modifier.width(55.dp),
-                                    singleLine = true,
-                                    textStyle = LocalTextStyle.current.copy(color = TextPrimary, textAlign = TextAlign.Center)
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(40.dp)
-                                .background(BorderColor)
+                        Text(
+                            text = "Cancelar",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textSecondary
                         )
+                    }
 
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Hora Fin", color = TextSecondary, fontSize = 11.sp)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedTextField(
-                                    value = endHour.toString().padStart(2, '0'),
-                                    onValueChange = { v ->
-                                        val num = v.toIntOrNull()
-                                        if (num != null && num in 0..23) endHour = num
-                                    },
-                                    modifier = Modifier.width(55.dp),
-                                    singleLine = true,
-                                    textStyle = LocalTextStyle.current.copy(color = TextPrimary, textAlign = TextAlign.Center)
-                                )
-                                Text(" : ", color = TextPrimary, fontWeight = FontWeight.Bold)
-                                OutlinedTextField(
-                                    value = endMinute.toString().padStart(2, '0'),
-                                    onValueChange = { v ->
-                                        val num = v.toIntOrNull()
-                                        if (num != null && num in 0..59) endMinute = num
-                                    },
-                                    modifier = Modifier.width(55.dp),
-                                    singleLine = true,
-                                    textStyle = LocalTextStyle.current.copy(color = TextPrimary, textAlign = TextAlign.Center)
-                                )
-                            }
-                        }
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            MobileAlarmNotificationHelper.stopPreview()
+                            val finalThresholdMgDl = thresholdMgDl.roundToInt().coerceIn(40, 400)
+                            val alarmToSave = GlucoseAlarm(
+                                id = existingAlarm?.id ?: UUID.randomUUID().toString(),
+                                type = alarmType,
+                                thresholdMgDl = finalThresholdMgDl,
+                                severity = severity,
+                                cooldownMinutes = cooldownMinutes,
+                                enabled = existingAlarm?.enabled ?: true,
+                                activeStartHour = startHour,
+                                activeStartMinute = startMinute,
+                                activeEndHour = endHour,
+                                activeEndMinute = endMinute,
+                                isAllDay = isAllDay,
+                                soundType = soundType,
+                                customSoundUri = if (soundType == AlarmSoundType.CUSTOM) customSoundUri else null,
+                                customSoundName = if (soundType == AlarmSoundType.CUSTOM) customSoundName else null
+                            )
+                            onSave(alarmToSave)
+                        },
+                        modifier = Modifier
+                            .weight(1.35f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = dynamicColor,
+                            contentColor = if (colors.isDark && severity != AlarmSeverity.URGENT) Color.Black else Color.White
+                        )
+                    ) {
+                        Text(
+                            text = "Guardar alarma",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
+            }
+        }
+    }
 
-                Spacer(modifier = Modifier.height(30.dp))
-
-                // 8. Botones de Accion
-                if (responsive.isExtraLargeFont) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                MobileAlarmNotificationHelper.stopPreview()
-                                val finalThresholdMgDl = thresholdMgDl.roundToInt().coerceIn(40, 400)
-                                val alarmToSave = GlucoseAlarm(
-                                    id = existingAlarm?.id ?: UUID.randomUUID().toString(),
-                                    type = alarmType,
-                                    thresholdMgDl = finalThresholdMgDl,
-                                    severity = severity,
-                                    cooldownMinutes = cooldownMinutes,
-                                    enabled = existingAlarm?.enabled ?: true,
-                                    activeStartHour = startHour,
-                                    activeStartMinute = startMinute,
-                                    activeEndHour = endHour,
-                                    activeEndMinute = endMinute,
-                                    isAllDay = isAllDay,
-                                    soundType = soundType,
-                                    customSoundUri = if (soundType == AlarmSoundType.CUSTOM) customSoundUri else null,
-                                    customSoundName = if (soundType == AlarmSoundType.CUSTOM) customSoundName else null
-                                )
-                                onSave(alarmToSave)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = dynamicColor,
-                                contentColor = Color.White
-                            )
-                        ) {
-                            Text("Guardar Alarma", fontWeight = FontWeight.Bold)
-                        }
-
-                        Button(
-                            onClick = {
-                                MobileAlarmNotificationHelper.stopPreview()
-                                onDismiss()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = BgCardInner,
-                                contentColor = TextSecondary
-                            )
-                        ) {
-                            Text("Cancelar", fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+    if (showSoundPickerSheet) {
+        AlarmSoundPickerSheet(
+            selectedSound = soundType,
+            severity = severity,
+            customSoundName = customSoundName,
+            previewingSound = previewingSound,
+            onTogglePreview = { target ->
+                if (previewingSound == target) {
+                    MobileAlarmNotificationHelper.stopPreview()
+                    previewingSound = null
                 } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                MobileAlarmNotificationHelper.stopPreview()
-                                onDismiss()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = BgCardInner,
-                                contentColor = TextSecondary
-                            )
-                        ) {
-                            Text("Cancelar", fontWeight = FontWeight.SemiBold)
-                        }
-
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                MobileAlarmNotificationHelper.stopPreview()
-                                val finalThresholdMgDl = thresholdMgDl.roundToInt().coerceIn(40, 400)
-                                val alarmToSave = GlucoseAlarm(
-                                    id = existingAlarm?.id ?: UUID.randomUUID().toString(),
-                                    type = alarmType,
-                                    thresholdMgDl = finalThresholdMgDl,
-                                    severity = severity,
-                                    cooldownMinutes = cooldownMinutes,
-                                    enabled = existingAlarm?.enabled ?: true,
-                                    activeStartHour = startHour,
-                                    activeStartMinute = startMinute,
-                                    activeEndHour = endHour,
-                                    activeEndMinute = endMinute,
-                                    isAllDay = isAllDay,
-                                    soundType = soundType,
-                                    customSoundUri = if (soundType == AlarmSoundType.CUSTOM) customSoundUri else null,
-                                    customSoundName = if (soundType == AlarmSoundType.CUSTOM) customSoundName else null
-                                )
-                                onSave(alarmToSave)
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = dynamicColor,
-                                contentColor = Color.White
-                            )
-                        ) {
-                            Text("Guardar Alarma", fontWeight = FontWeight.Bold)
-                        }
-                    }
+                    MobileAlarmNotificationHelper.previewSound(
+                        context = context,
+                        soundType = target,
+                        severity = severity,
+                        customSoundUri = customSoundUri
+                    )
+                    previewingSound = target
                 }
+            },
+            onSelectSound = { chosen ->
+                soundType = chosen
+                MobileAlarmNotificationHelper.stopPreview()
+                previewingSound = null
+                if (chosen == AlarmSoundType.CUSTOM && customSoundUri == null) {
+                    showSoundPickerSheet = false
+                    audioPickerLauncher.launch("audio/*")
+                } else {
+                    showSoundPickerSheet = false
+                }
+            },
+            onPickCustomFile = {
+                MobileAlarmNotificationHelper.stopPreview()
+                previewingSound = null
+                showSoundPickerSheet = false
+                audioPickerLauncher.launch("audio/*")
+            },
+            onDismiss = {
+                MobileAlarmNotificationHelper.stopPreview()
+                previewingSound = null
+                showSoundPickerSheet = false
+            }
+        )
+    }
+}
 
-                Spacer(modifier = Modifier.height(24.dp))
+@Composable
+private fun TimeStepperBlock(
+    label: String,
+    hour: Int,
+    minute: Int,
+    onChange: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ClinicalTheme.colors
+    val formatted = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
+
+    fun stepMinutes(delta: Int) {
+        val total = (hour * 60 + minute + delta + 1440) % 1440
+        onChange(total / 60, total % 60)
+    }
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.surfaceElevated)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textMuted
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceSubtle)
+                    .border(1.dp, colors.hairlineDivider, CircleShape)
+                    .clickable { stepMinutes(-30) },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = "Restar 30 min", tint = colors.textPrimary, modifier = Modifier.size(15.dp))
+            }
+            Text(
+                text = formatted,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.textPrimary
+            )
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceSubtle)
+                    .border(1.dp, colors.hairlineDivider, CircleShape)
+                    .clickable { stepMinutes(30) },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Sumar 30 min", tint = colors.textPrimary, modifier = Modifier.size(15.dp))
             }
         }
     }
 }
+
+@Composable
+private fun AlarmSoundPickerSheet(
+    selectedSound: AlarmSoundType,
+    severity: AlarmSeverity,
+    customSoundName: String?,
+    previewingSound: AlarmSoundType?,
+    onTogglePreview: (AlarmSoundType) -> Unit,
+    onSelectSound: (AlarmSoundType) -> Unit,
+    onPickCustomFile: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ClinicalTheme.colors
+    val dismissInteraction = remember { MutableInteractionSource() }
+    val sheetInteraction = remember { MutableInteractionSource() }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.74f else 0.44f))
+                .clickable(
+                    interactionSource = dismissInteraction,
+                    indication = null,
+                    onClick = onDismiss
+                ),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 640.dp)
+                    .clickable(
+                        interactionSource = sheetInteraction,
+                        indication = null,
+                        onClick = {}
+                    ),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = colors.background,
+                border = BorderStroke(1.dp, colors.hairlineDivider)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .width(36.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.hairlineDivider)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Sonido de alarma",
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "Pulsa el icono de reproducir para probar cada tono",
+                                fontSize = 11.5.sp,
+                                color = colors.textSecondary
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.surfaceSubtle)
+                                .border(1.dp, colors.hairlineDivider, CircleShape)
+                                .clickable(onClick = onDismiss),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = colors.textSecondary, modifier = Modifier.size(17.dp))
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AlarmSoundType.entries.forEach { st ->
+                            val isSelected = selectedSound == st
+                            val isPlaying = previewingSound == st
+                            val detail = when (st) {
+                                AlarmSoundType.DEFAULT -> "Según severidad: " + when (severity) {
+                                    AlarmSeverity.URGENT -> "Sirena extrema"
+                                    AlarmSeverity.ALERT -> "Sirena médica"
+                                    AlarmSeverity.INFORMATIVE -> "Alerta estándar"
+                                }
+                                AlarmSoundType.CUSTOM -> if (!customSoundName.isNullOrBlank()) "Archivo: $customSoundName" else "Elegir MP3, WAV u OGG del móvil"
+                                AlarmSoundType.URGENT_EXTREME -> "Tono de alta intensidad para máxima urgencia"
+                                AlarmSoundType.URGENT_MEDICAL -> "Sirena clínica de monitorización"
+                                AlarmSoundType.ALERT_STANDARD -> "Doble tono clínico fuera de rango"
+                                AlarmSoundType.DISCRETE_CHIME -> "Aviso breve y suave"
+                                AlarmSoundType.SILENT -> "Sin audio, solo notificación y vibración"
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (isSelected) colors.mint.copy(alpha = 0.14f) else colors.surfaceSubtle)
+                                    .border(
+                                        if (isSelected) 1.2.dp else 1.dp,
+                                        if (isSelected) colors.mint.copy(alpha = 0.70f) else colors.hairlineDivider,
+                                        RoundedCornerShape(16.dp)
+                                    )
+                                    .clickable { onSelectSound(st) }
+                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = st.label,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = if (isSelected) colors.mint else colors.textPrimary
+                                    )
+                                    Text(
+                                        text = detail,
+                                        fontSize = 11.sp,
+                                        color = colors.textSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                if (st != AlarmSoundType.SILENT && (st != AlarmSoundType.CUSTOM || !customSoundName.isNullOrBlank())) {
+                                    IconButton(
+                                        onClick = { onTogglePreview(st) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                            contentDescription = if (isPlaying) "Detener" else "Probar",
+                                            tint = if (isPlaying) colors.lowCoral else colors.arcticCyan,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .border(1.5.dp, if (isSelected) colors.mint else colors.textMuted.copy(alpha = 0.5f), CircleShape)
+                                        .background(if (isSelected) colors.mint else Color.Transparent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = if (colors.isDark) Color.Black else Color.White,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.arcticCyan.copy(alpha = 0.14f))
+                            .border(1.dp, colors.arcticCyan.copy(alpha = 0.45f), RoundedCornerShape(50))
+                            .clickable(onClick = onPickCustomFile)
+                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = colors.arcticCyan,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (customSoundName.isNullOrBlank()) "Elegir archivo de audio del móvil" else "Cambiar audio ($customSoundName)",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.arcticCyan,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+            }
+        }
+    }
 }

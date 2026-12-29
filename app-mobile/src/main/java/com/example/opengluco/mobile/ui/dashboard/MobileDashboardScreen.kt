@@ -21,9 +21,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
@@ -321,7 +324,7 @@ fun MobileDashboardScreen(
         val arrow = em.trendSymbol
         val name = patient.fullName.ifBlank { "Paciente" }
 
-        val customDuration = settings?.sensorDurationDays?.takeIf { it > 0 }
+        val customDuration = (settings?.sensorDurationDays ?: 15).takeIf { it > 0 }
         val activeSensor = (currentSensor ?: patient.sensor?.takeIf { it.isValid }).withCustomDuration(customDuration)
         val isSensorActive = activeSensor != null && (activeSensor.getRemainingDays() ?: 0) > 0 && activeSensor.isSensorActive != false
         val isStale = em.isStale() || !isSensorActive
@@ -383,7 +386,7 @@ fun MobileDashboardScreen(
                 preferencesRepository.saveCachedSensor(patient.patientId, quickSensor)
                 if (rawSensorState == null) {
                     rawSensorState = quickSensor
-                    currentSensor = quickSensor.withCustomDuration(settings?.sensorDurationDays?.takeIf { it > 0 })
+                    currentSensor = quickSensor.withCustomDuration((settings?.sensorDurationDays ?: 15).takeIf { it > 0 })
                 }
             }
             preferencesRepository.setSelectedPatient(patient.patientId)
@@ -396,7 +399,7 @@ fun MobileDashboardScreen(
                     val resolved = graphDataObj.resolvedSensor
                     rawSensorState = resolved
                     preferencesRepository.saveCachedSensor(patient.patientId, resolved)
-                    val customDuration = settings?.sensorDurationDays?.takeIf { it > 0 }
+                    val customDuration = (settings?.sensorDurationDays ?: 15).takeIf { it > 0 }
                     val effectiveSensor = resolved.withCustomDuration(customDuration)
                     currentSensor = effectiveSensor
 
@@ -668,7 +671,7 @@ fun MobileDashboardScreen(
     val tirPercent = periodSummary?.inRangePercent?.roundToInt() ?: if (currentMeasurement != null && currentMeasurement.numericValue in targetLow.toDouble()..targetHigh.toDouble()) 100 else 0
 
     val rawSensor = currentSensor ?: selectedPatient?.sensor?.takeIf { it.isValid } ?: cachedSensorForPatient
-    val customDuration = settings?.sensorDurationDays?.takeIf { it > 0 }
+    val customDuration = (settings?.sensorDurationDays ?: 15).takeIf { it > 0 }
     val sensor = rawSensor.withCustomDuration(customDuration)
     val sensorState = sensor.lifecycleState()
     val sensorDays = sensor?.getRemainingDays() ?: 0
@@ -745,7 +748,7 @@ fun MobileDashboardScreen(
             targetLow = targetLow,
             targetHigh = targetHigh,
             onOpenTargetRange = { showTargetRangeDialog = true },
-            sensorDurationDays = settings?.sensorDurationDays ?: 0,
+            sensorDurationDays = settings?.sensorDurationDays ?: 15,
             onOpenSensorDuration = { showSensorDurationDialog = true },
             alarmsCount = configuredAlarms.size,
             onOpenAlarms = { showAlarmsManagementDialog = true },
@@ -928,7 +931,7 @@ fun MobileDashboardScreen(
                                 DashboardSensorCard(
                                     sensorModel = sensorModel,
                                     sensorDays = sensorDays,
-                                    totalWearDays = sensor?.totalLifetimeDays ?: 14,
+                                    totalWearDays = sensor?.totalLifetimeDays ?: 15,
                                     isSensorActive = isSensorActive,
                                     sensorSerial = sensorSerial,
                                     sensorState = sensorState,
@@ -1124,7 +1127,7 @@ fun MobileDashboardScreen(
                                     DashboardSensorCard(
                                         sensorModel = sensorModel,
                                         sensorDays = sensorDays,
-                                        totalWearDays = sensor?.totalLifetimeDays ?: 14,
+                                        totalWearDays = sensor?.totalLifetimeDays ?: 15,
                                         isSensorActive = isSensorActive,
                                         sensorSerial = sensorSerial,
                                         sensorState = sensorState,
@@ -1173,8 +1176,8 @@ fun MobileDashboardScreen(
                 sensorDays = sensorDays,
                 sensorSerial = sensorSerial,
                 sensorModel = sensorModel,
-                totalWearDays = sensor?.totalLifetimeDays ?: 14,
-                sensorDurationDays = settings?.sensorDurationDays ?: 0,
+                totalWearDays = sensor?.totalLifetimeDays ?: 15,
+                sensorDurationDays = settings?.sensorDurationDays ?: 15,
                 warmupMinutes = sensor?.warmupDurationMinutes ?: 60,
                 sensorActivationDate = sensor?.getFormattedActivationDate(),
                 sensorExpirationDate = sensor?.getFormattedExpirationDate(),
@@ -1228,151 +1231,201 @@ fun MobileDashboardScreen(
             )
         }
 
-        // Pop-up Automático de Detección y Emparejamiento con el Reloj
+        // Bottom Sheet de Detección y Emparejamiento Automático con el Reloj
         if (autoDiscoveredPairingPayload != null) {
+            val dismissPairingInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val sheetPairingInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             Dialog(
                 onDismissRequest = { autoDiscoveredPairingPayload = null },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false
+                )
             ) {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = colors.surfaceOrb),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.surfaceBorder),
+                Box(
                     modifier = Modifier
-                        .widthIn(max = responsive.dialogMaxWidth)
-                        .fillMaxWidth(0.92f)
-                        .padding(16.dp)
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = if (colors.isDark) 0.74f else 0.44f))
+                        .clickable(
+                            interactionSource = dismissPairingInteraction,
+                            indication = null,
+                            onClick = { autoDiscoveredPairingPayload = null }
+                        ),
+                    contentAlignment = Alignment.BottomCenter
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(24.dp)
+                    Surface(
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        color = colors.background,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.hairlineDivider),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = sheetPairingInteraction,
+                                indication = null,
+                                onClick = {}
+                            )
                     ) {
-                        if (!autoPairingSuccess) {
-                            Icon(
-                                imageVector = Icons.Default.Watch,
-                                contentDescription = "Reloj Detectado",
-                                tint = colors.mint,
-                                modifier = Modifier.size(52.dp)
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            AmbientClinicalWash(
+                                washColor = colors.mint,
+                                isDark = colors.isDark,
+                                height = 180.dp
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = "Enlace con Smartwatch Wear OS",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = autoDiscoveredPairingPayload?.deviceName ?: "Galaxy Watch",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.mint
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Código de verificación",
-                                fontSize = 11.5.sp,
-                                color = colors.textSecondary
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = autoDiscoveredPairingPayload?.verificationCode?.takeIf { it.isNotBlank() } ?: "--- ---",
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.mint,
-                                letterSpacing = 2.sp
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = "Comprueba que la clave numérica coincide exactamente con la que aparece en la pantalla de tu reloj antes de autorizar la sincronización cifrada de lecturas.",
-                                fontSize = 12.sp,
-                                color = colors.textSecondary,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 17.sp
-                            )
-                            Spacer(modifier = Modifier.height(18.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = 22.dp, vertical = 14.dp)
                             ) {
-                                Button(
-                                    onClick = { autoDiscoveredPairingPayload = null },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = colors.surfaceBorder,
-                                        contentColor = colors.textPrimary
-                                    ),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f)
+                                Box(
+                                    modifier = Modifier
+                                        .width(36.dp)
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(colors.hairlineDivider)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.mint.copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text("Rechazar", fontWeight = FontWeight.SemiBold)
+                                    Icon(
+                                        imageVector = Icons.Default.Watch,
+                                        contentDescription = "Reloj Detectado",
+                                        tint = colors.mint,
+                                        modifier = Modifier.size(26.dp)
+                                    )
                                 }
 
-                                Button(
-                                    onClick = {
-                                        val payload = autoDiscoveredPairingPayload
-                                        if (payload != null && settings != null) {
-                                            MobilePairingHelper.transferSessionToDevice(
-                                                context = context,
-                                                payload = payload,
-                                                email = settings!!.email,
-                                                token = settings!!.token,
-                                                userId = settings!!.userId,
-                                                region = settings!!.region.name
-                                            ) { ok ->
-                                                if (ok) {
-                                                    autoPairingSuccess = true
-                                                } else {
-                                                    Toast.makeText(context, "No se pudo completar la transferencia al reloj", Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
+                                if (!autoPairingSuccess) {
+                                    Text(
+                                        text = "Enlace con Wear OS",
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.textPrimary,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Text(
+                                        text = autoDiscoveredPairingPayload?.deviceName ?: "Galaxy Watch",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.mint
+                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(colors.surfaceSubtle)
+                                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(16.dp))
+                                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "CÓDIGO DE VERIFICACIÓN",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.9.sp,
+                                            color = colors.textMuted
+                                        )
+                                        Text(
+                                            text = autoDiscoveredPairingPayload?.verificationCode?.takeIf { it.isNotBlank() } ?: "--- ---",
+                                            fontSize = 30.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = colors.mint,
+                                            letterSpacing = 2.sp
+                                        )
+                                    }
+                                    Text(
+                                        text = "Comprueba que la clave numérica coincide con la pantalla del reloj antes de autorizar la sincronización cifrada.",
+                                        fontSize = 12.sp,
+                                        color = colors.textSecondary,
+                                        textAlign = TextAlign.Center,
+                                        lineHeight = 17.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(48.dp)
+                                                .clip(RoundedCornerShape(50))
+                                                .background(colors.surfaceSubtle)
+                                                .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
+                                                .clickable { autoDiscoveredPairingPayload = null },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("Rechazar", fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
                                         }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = colors.mint,
-                                        contentColor = if (colors.isDark) Color.Black else Color.White
-                                    ),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("Autorizar", fontWeight = FontWeight.Bold)
+
+                                        Button(
+                                            onClick = {
+                                                val payload = autoDiscoveredPairingPayload
+                                                if (payload != null && settings != null) {
+                                                    MobilePairingHelper.transferSessionToDevice(
+                                                        context = context,
+                                                        payload = payload,
+                                                        email = settings!!.email,
+                                                        token = settings!!.token,
+                                                        userId = settings!!.userId,
+                                                        region = settings!!.region.name
+                                                    ) { ok ->
+                                                        if (ok) {
+                                                            autoPairingSuccess = true
+                                                        } else {
+                                                            Toast.makeText(context, "No se pudo completar la transferencia al reloj", Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = colors.mint,
+                                                contentColor = if (colors.isDark) Color.Black else Color.White
+                                            ),
+                                            shape = RoundedCornerShape(50),
+                                            modifier = Modifier
+                                                .weight(1.25f)
+                                                .height(48.dp)
+                                        ) {
+                                            Text("Autorizar", fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        text = "Dispositivo enlazado",
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.textPrimary
+                                    )
+                                    Text(
+                                        text = "Canal cifrado establecido con ${autoDiscoveredPairingPayload?.deviceName}. Las lecturas de glucosa se transmitirán en tiempo real.",
+                                        fontSize = 12.5.sp,
+                                        color = colors.textSecondary,
+                                        textAlign = TextAlign.Center,
+                                        lineHeight = 17.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Button(
+                                        onClick = { autoDiscoveredPairingPayload = null },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colors.mint,
+                                            contentColor = if (colors.isDark) Color.Black else Color.White
+                                        ),
+                                        shape = RoundedCornerShape(50),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                    ) {
+                                        Text("Finalizar", fontWeight = FontWeight.Bold)
+                                    }
                                 }
-                            }
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Watch,
-                                contentDescription = "Vinculado",
-                                tint = colors.mint,
-                                modifier = Modifier.size(56.dp)
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "Dispositivo Enlazado",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Canal cifrado establecido con ${autoDiscoveredPairingPayload?.deviceName}. Las lecturas de glucosa se transmitirán en tiempo real.",
-                                fontSize = 12.5.sp,
-                                color = colors.textSecondary,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 17.sp
-                            )
-                            Spacer(modifier = Modifier.height(20.dp))
-                            Button(
-                                onClick = { autoDiscoveredPairingPayload = null },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.mint,
-                                    contentColor = if (colors.isDark) Color.Black else Color.White
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Finalizar", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1380,82 +1433,116 @@ fun MobileDashboardScreen(
             }
         }
 
-        // Modal de Gestión Integral de Alarmas (Pantalla Completa Dedicada)
+        // Pantalla Completa Edge-to-Edge de Gestión de Alarmas (Lienzo Unificado)
         if (showAlarmsManagementDialog) {
+            var createAlarmTrigger by remember { mutableIntStateOf(0) }
             Dialog(
                 onDismissRequest = { showAlarmsManagementDialog = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false
+                )
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = colors.background
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(colors.background)
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        // Header con botón de volver atrás arriba a la izquierda
+                    AmbientClinicalWash(
+                        washColor = colors.mint,
+                        isDark = colors.isDark,
+                        height = 240.dp
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Row(
                             modifier = Modifier
+                                .widthIn(max = responsive.settingsMaxWidth)
                                 .fillMaxWidth()
-                                .background(colors.surfaceOrb)
-                                .padding(horizontal = 8.dp, vertical = 12.dp),
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconButton(
-                                onClick = { showAlarmsManagementDialog = false },
-                                modifier = Modifier.size(40.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.surfaceSubtle)
+                                    .border(1.dp, colors.hairlineDivider, CircleShape)
+                                    .clickable { showAlarmsManagementDialog = false },
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "Volver",
                                     tint = colors.textPrimary,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
 
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
 
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Alarmas de Glucosa",
-                                    fontSize = 18.5.sp,
+                                    text = "Alarmas de glucosa",
+                                    fontSize = 20.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "Umbrales y alertas clínicas personalizadas",
-                                    fontSize = 11.sp,
+                                    text = "Umbrales sincronizados con Wear OS (${activeUnit.label})",
+                                    fontSize = 11.5.sp,
                                     color = colors.textSecondary
                                 )
                             }
-                        }
 
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(colors.surfaceBorder)
-                        )
+                            if (configuredAlarms.size < 10) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(colors.mint)
+                                        .clickable { createAlarmTrigger += 1 }
+                                        .padding(horizontal = 13.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        tint = if (colors.isDark) Color.Black else Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "Nueva",
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (colors.isDark) Color.Black else Color.White
+                                    )
+                                }
+                            }
+                        }
 
                         Column(
                             modifier = Modifier
-                                .fillMaxSize()
+                                .widthIn(max = responsive.settingsMaxWidth)
+                                .fillMaxWidth()
+                                .weight(1f)
                                 .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp, vertical = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .widthIn(max = responsive.settingsMaxWidth)
-                                    .fillMaxWidth()
-                            ) {
-                                com.example.opengluco.mobile.ui.settings.AlarmConfigSection(
-                                    alarmRepository = alarmRepo,
-                                    unit = settings?.unit ?: GlucoseUnit.MGDL,
-                                    targetLow = targetLow,
-                                    targetHigh = targetHigh,
-                                    onConfigureTargetRange = { showTargetRangeDialog = true }
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(28.dp))
+                            com.example.opengluco.mobile.ui.settings.AlarmConfigSection(
+                                alarmRepository = alarmRepo,
+                                unit = activeUnit,
+                                targetLow = targetLow,
+                                targetHigh = targetHigh,
+                                onConfigureTargetRange = { showTargetRangeDialog = true },
+                                createTrigger = createAlarmTrigger
+                            )
+                            Spacer(modifier = Modifier.height(24.dp))
                         }
                     }
                 }
@@ -1493,7 +1580,7 @@ fun MobileDashboardScreen(
         if (showSensorDurationDialog) {
             val baseRawSensor = rawSensorState ?: selectedPatient?.sensor?.takeIf { it.isValid }
             SensorDurationDialog(
-                currentDurationDays = settings?.sensorDurationDays ?: 0,
+                currentDurationDays = settings?.sensorDurationDays ?: 15,
                 sensor = baseRawSensor,
                 onDismiss = { showSensorDurationDialog = false },
                 onSave = { newDays ->
@@ -1534,7 +1621,7 @@ private fun MobileSettingsScreen(
     targetLow: Int,
     targetHigh: Int,
     onOpenTargetRange: () -> Unit,
-    sensorDurationDays: Int = 0,
+    sensorDurationDays: Int = 15,
     onOpenSensorDuration: () -> Unit = {},
     alarmsCount: Int,
     onOpenAlarms: () -> Unit,
@@ -1699,7 +1786,7 @@ private fun MobileSettingsScreen(
                         SettingsDivider()
 
                         val durationLabel = if (sensorDurationDays == 0) {
-                            "Auto (${sensor?.totalLifetimeDays ?: 14}d)"
+                            "Auto (${sensor?.totalLifetimeDays ?: 15}d)"
                         } else {
                             "$sensorDurationDays días"
                         }
@@ -3686,7 +3773,7 @@ private fun MinimalStatColumn(
 private fun DashboardSensorCard(
     sensorModel: String,
     sensorDays: Int,
-    totalWearDays: Int = 14,
+    totalWearDays: Int = 15,
     isSensorActive: Boolean,
     sensorSerial: String,
     sensorState: SensorLifecycleState = SensorLifecycleState.NoSensor,

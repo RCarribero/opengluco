@@ -56,7 +56,7 @@ data class UserSettings(
     val hapticAlertsEnabled: Boolean = true,
     val isDarkMode: Boolean = true,
     val trustedPhoneMac: String = "",
-    val sensorDurationDays: Int = 0,
+    val sensorDurationDays: Int = 15,
     val region: OpenGlucoRegion = OpenGlucoRegion.EU
 )
 
@@ -312,7 +312,7 @@ class UserPreferencesRepository(private val context: Context) {
             hapticAlertsEnabled = preferences[PreferencesKeys.HAPTIC_ALERTS] ?: true,
             isDarkMode = preferences[PreferencesKeys.IS_DARK_MODE] ?: true,
             trustedPhoneMac = getDecryptedMac(rawMac),
-            sensorDurationDays = preferences[PreferencesKeys.SENSOR_DURATION_DAYS] ?: 0,
+            sensorDurationDays = preferences[PreferencesKeys.SENSOR_DURATION_DAYS] ?: 15,
             region = region
         )
     }.distinctUntilChanged()

@@ -11,41 +11,46 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -162,9 +167,6 @@ object SystemDiagnosticsHelper {
     }
 }
 
-/**
- * Pop-Up Emergente que se abre automáticamente al iniciar la app si hay configuraciones pendientes.
- */
 @Composable
 fun ConfigurationDiagnosticsDialog(
     diagnostics: SystemDiagnosticsState,
@@ -173,172 +175,177 @@ fun ConfigurationDiagnosticsDialog(
 ) {
     val colors = ClinicalTheme.colors
     val context = LocalContext.current
-    val responsive = ClinicalTheme.responsive
+    val accentColor = if (diagnostics.hasAnyIssue) colors.highAmber else colors.mint
+    val dismissInteraction = remember { MutableInteractionSource() }
+    val sheetInteraction = remember { MutableInteractionSource() }
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.74f else 0.44f))
+                .clickable(
+                    interactionSource = dismissInteraction,
+                    indication = null,
+                    onClick = onDismiss
+                ),
+            contentAlignment = Alignment.BottomCenter
         ) {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.surfaceOrb),
-                border = BorderStroke(1.dp, colors.surfaceBorder),
+            Surface(
                 modifier = Modifier
-                    .widthIn(max = responsive.dialogMaxWidth)
                     .fillMaxWidth()
+                    .heightIn(max = 700.dp)
+                    .clickable(
+                        interactionSource = sheetInteraction,
+                        indication = null,
+                        onClick = {}
+                    ),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = colors.background,
+                border = BorderStroke(1.dp, colors.hairlineDivider)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(if (responsive.isNarrowPhone) 16.dp else 20.dp)
-                ) {
-                    // Cabecera
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f, fill = false)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = colors.highAmber,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Diagnóstico de Permisos del Sistema",
-                                fontSize = responsive.clampedSp(15f, maxScale = 1.20f),
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
-                            )
-                        }
-                        IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Cerrar",
-                                tint = colors.textSecondary
-                            )
-                        }
+                        val centerAlpha = if (colors.isDark) 0.22f else 0.13f
+                        val midAlpha = if (colors.isDark) 0.06f else 0.04f
+                        val brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to accentColor.copy(alpha = centerAlpha),
+                                0.50f to accentColor.copy(alpha = midAlpha),
+                                1.0f to Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.5f, 0f),
+                            radius = size.width * 0.85f
+                        )
+                        drawRect(brush = brush)
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .width(36.dp)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(colors.hairlineDivider)
+                        )
 
-                    Text(
-                        text = "Para garantizar la captura continua de lecturas del sensor y la activación de alertas de glucosa con la pantalla apagada, verifica los siguientes permisos de Android:",
-                        fontSize = responsive.clampedSp(12.5f, maxScale = 1.25f),
-                        color = colors.textSecondary,
-                        lineHeight = 17.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // 1. Elemento: Optimización de Batería
-                    DiagnosticItemCard(
-                        isCorrect = diagnostics.isBatteryIgnored,
-                        icon = Icons.Default.Power,
-                        title = "Optimización de Batería",
-                        description = if (diagnostics.isBatteryIgnored) "Exclusión activa. El servicio continuará operando en reposo." else "El sistema operativo podría suspender la recepción de lecturas con pantalla apagada.",
-                        actionButtonText = "Desactivar Ahorro",
-                        onActionClick = {
-                            SystemDiagnosticsHelper.requestIgnoreBatteryOptimization(context)
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // 2. Elemento: Permiso de Notificaciones
-                    DiagnosticItemCard(
-                        isCorrect = diagnostics.hasNotificationPermission,
-                        icon = Icons.Default.Notifications,
-                        title = "Notificaciones del Sistema",
-                        description = if (diagnostics.hasNotificationPermission) "Autorizadas para telemetría en tiempo real y alertas clínicas." else "Necesario para mostrar la glucosa actual y emitir alertas acústicas.",
-                        actionButtonText = "Permitir",
-                        onActionClick = {
-                            SystemDiagnosticsHelper.openNotificationSettings(context)
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // 3. Elemento: Alarmas Exactas
-                    DiagnosticItemCard(
-                        isCorrect = diagnostics.canScheduleExactAlarms,
-                        icon = Icons.Default.Tune,
-                        title = "Alarmas de Alta Precisión",
-                        description = if (diagnostics.canScheduleExactAlarms) "Programación exacta habilitada. Comprobaciones continuas sin retardo." else "Necesario para evaluar eventos clínicos de hipo e hiperglucemia de forma inmediata.",
-                        actionButtonText = "Habilitar",
-                        onActionClick = {
-                            SystemDiagnosticsHelper.openExactAlarmSettings(context)
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    // Botones de acción inferior
-                    if (responsive.isExtraLargeFont) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    onRefreshState()
-                                    onDismiss()
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.mint,
-                                    contentColor = if (colors.isDark) Color.Black else Color.White
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 46.dp)
-                            ) {
-                                Text("Finalizar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-
-                            Button(
-                                onClick = { SystemDiagnosticsHelper.openAppSettings(context) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.surfaceBorder,
-                                    contentColor = colors.textPrimary
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 46.dp)
-                            ) {
-                                Text("Ajustes del Sistema", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    } else {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Permisos del sistema",
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = if (diagnostics.hasAnyIssue) "Ajustes recomendados para alertas en reposo" else "Todo configurado correctamente",
+                                    fontSize = 12.sp,
+                                    color = if (diagnostics.hasAnyIssue) colors.highAmber else colors.mint
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.surfaceSubtle)
+                                    .border(1.dp, colors.hairlineDivider, CircleShape)
+                                    .clickable(onClick = onDismiss),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Cerrar",
+                                    tint = colors.textSecondary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            DiagnosticItemRow(
+                                isCorrect = diagnostics.isBatteryIgnored,
+                                icon = Icons.Default.Power,
+                                title = "Optimización de batería",
+                                description = if (diagnostics.isBatteryIgnored) {
+                                    "Exclusión activa para monitorización en reposo."
+                                } else {
+                                    "Android podría pausar lecturas con la pantalla apagada."
+                                },
+                                actionButtonText = "Activar",
+                                onActionClick = { SystemDiagnosticsHelper.requestIgnoreBatteryOptimization(context) }
+                            )
+
+                            DiagnosticItemRow(
+                                isCorrect = diagnostics.hasNotificationPermission,
+                                icon = Icons.Default.Notifications,
+                                title = "Notificaciones del sistema",
+                                description = if (diagnostics.hasNotificationPermission) {
+                                    "Autorizadas para telemetría en vivo y alertas."
+                                } else {
+                                    "Necesario para mostrar la glucosa y alertas sonoras."
+                                },
+                                actionButtonText = "Permitir",
+                                onActionClick = { SystemDiagnosticsHelper.openNotificationSettings(context) }
+                            )
+
+                            DiagnosticItemRow(
+                                isCorrect = diagnostics.canScheduleExactAlarms,
+                                icon = Icons.Default.Tune,
+                                title = "Alarmas de alta precisión",
+                                description = if (diagnostics.canScheduleExactAlarms) {
+                                    "Comprobaciones exactas habilitadas sin retardos."
+                                } else {
+                                    "Necesario para evaluar eventos de hipo e hiperglucemia."
+                                },
+                                actionButtonText = "Habilitar",
+                                onActionClick = { SystemDiagnosticsHelper.openExactAlarmSettings(context) }
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp, bottom = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Button(
-                                onClick = { SystemDiagnosticsHelper.openAppSettings(context) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.surfaceBorder,
-                                    contentColor = colors.textPrimary
-                                ),
-                                shape = RoundedCornerShape(12.dp),
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 46.dp)
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(colors.surfaceSubtle)
+                                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
+                                    .clickable { SystemDiagnosticsHelper.openAppSettings(context) },
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text("Ajustes del Sistema", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = "Ajustes Android",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.textSecondary
+                                )
                             }
 
                             Button(
@@ -350,12 +357,12 @@ fun ConfigurationDiagnosticsDialog(
                                     containerColor = colors.mint,
                                     contentColor = if (colors.isDark) Color.Black else Color.White
                                 ),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(50),
                                 modifier = Modifier
-                                    .weight(1.3f)
-                                    .heightIn(min = 46.dp)
+                                    .weight(1.25f)
+                                    .height(48.dp)
                             ) {
-                                Text("Finalizar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Finalizar", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -366,7 +373,7 @@ fun ConfigurationDiagnosticsDialog(
 }
 
 @Composable
-private fun DiagnosticItemCard(
+private fun DiagnosticItemRow(
     isCorrect: Boolean,
     icon: ImageVector,
     title: String,
@@ -375,69 +382,72 @@ private fun DiagnosticItemCard(
     onActionClick: () -> Unit
 ) {
     val colors = ClinicalTheme.colors
+    val rowAccent = if (isCorrect) colors.mint else colors.highAmber
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isCorrect) colors.surfaceCard else colors.highAmber.copy(alpha = 0.08f)
-        ),
-        border = BorderStroke(
-            1.dp,
-            if (isCorrect) colors.surfaceBorder else colors.highAmber.copy(alpha = 0.35f)
-        ),
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (isCorrect) colors.surfaceSubtle
+                else colors.highAmber.copy(alpha = if (colors.isDark) 0.10f else 0.08f)
+            )
+            .border(
+                1.dp,
+                if (isCorrect) colors.hairlineDivider else colors.highAmber.copy(alpha = 0.40f),
+                RoundedCornerShape(16.dp)
+            )
+            .padding(14.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(12.dp)
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(rowAccent.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
         ) {
+            Icon(
+                imageVector = if (isCorrect) Icons.Default.Check else icon,
+                contentDescription = null,
+                tint = rowAccent,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.textPrimary
+            )
+            Text(
+                text = description,
+                fontSize = 11.5.sp,
+                color = colors.textSecondary,
+                lineHeight = 15.sp
+            )
+        }
+
+        if (!isCorrect) {
+            Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .background(
-                        if (isCorrect) colors.mint.copy(alpha = 0.20f) else colors.highAmber.copy(alpha = 0.20f),
-                        CircleShape
-                    ),
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.highAmber)
+                    .clickable(onClick = onActionClick)
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = if (isCorrect) Icons.Default.Check else icon,
-                    contentDescription = null,
-                    tint = if (isCorrect) colors.mint else colors.highAmber,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = title,
-                    fontSize = 13.sp,
+                    text = actionButtonText,
+                    fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary
+                    color = Color.Black
                 )
-                Text(
-                    text = description,
-                    fontSize = 11.sp,
-                    color = colors.textSecondary,
-                    lineHeight = 15.sp
-                )
-            }
-
-            if (!isCorrect) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = onActionClick,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.highAmber,
-                        contentColor = Color.Black
-                    ),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Text(actionButtonText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
             }
         }
     }

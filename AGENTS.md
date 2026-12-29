@@ -16,9 +16,12 @@ Guia maestra de desarrollo para el ecosistema OpenGluco (`app-mobile`, `app-wear
 
 ## 2. App Movil (`app-mobile`)
 - Sistema visual **Lienzo Unificado + Sombreado Clinico Dinamico** (halo radial superior reactivo al nivel de glucosa sobre `#000000` OLED o modo claro).
+- Cobertura 100% edge-to-edge detras de la barra de estado/notch (`shortEdges` + `enableEdgeToEdge()`, pintando el halo radial antes de `statusBarsPadding()`).
+- Bajo Compose BOM `2024.06.00` (Material3 `1.2.1`), no usar `DropdownMenu` por defecto para menus desplegables clinicos (impone fondo/esquinas grises de `4dp`): usar `Popup` personalizado o `Dialog(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)` con `Surface` redondeada (`22-28dp`) sobre paleta OLED/clara.
+- Navegacion del sistema: toda subpantalla o vista superpuesta (`Informes -> Ajustes -> Dashboard`) debe registrar `BackHandler` para retroceder sin cerrar la app inesperadamente.
 - La barra superior (`TopAppBar`) solo debe incluir paciente, refresco y engranaje de Ajustes.
 - Los botones "Vincular" y "Cerrar Sesion" residen exclusivamente dentro de Ajustes (`MobileSettingsScreen` / `SettingsDialog`).
-- La grafica cuenta con numeros de nivel de glucosa en el eje Y, bolita interactiva (scrubber), linea guia vertical, sincronizacion en vivo con el valor hero y pop-up flotante clinico con hora (`HH:mm`) y valor.
+- La grafica cuenta con numeros de nivel de glucosa en el eje Y, bolita interactiva (scrubber) con valores exactos deduplicados (suavizado Catmull-Rom puramente visual), linea guia vertical, sincronizacion en vivo con el valor hero y pop-up flotante clinico con hora (`HH:mm`) y valor.
 
 ## 3. App Reloj (`app-wear`)
 - Sistema visual **Lienzo Unificado Circular OLED (`#000000`)** con sombreado ambiental radial dinamico segun nivel de glucosa, cifra hero y flecha interactivas con feedback tactil.
@@ -27,7 +30,8 @@ Guia maestra de desarrollo para el ecosistema OpenGluco (`app-mobile`, `app-wear
 
 ## 4. Persistencia y Datos (`core:data`)
 - Almacenamiento local persistente acumulativo de 90 dias en `UserPreferencesRepository`.
-- Las metricas de periodos (`1d`, `7d`, `30d`, `90d`) se calculan sobre todo el historico guardado para reflejar picos reales.
+- Hidratacion instantanea (0 ms) al arrancar en movil y reloj mediante cache sincrono (`opengluco_instant_cache`) para glucosa hero, `SensorInfo` y paciente activo; nunca bloquear con spinner si hay cache valido.
+- Las metricas de periodos (`1d`, `7d`, `30d`, `90d`) se calculan sobre todo el historico guardado: TIR del Dashboard con rango objetivo personalizado (`targetLow..targetHigh`), Informes ATTD con estandar `70-180 mg/dL`, redondeo `.roundToInt()` y aviso discreto en periodos parciales.
 - Sincronizacion continua de la ultima medicion en vivo con la grafica historica.
 
 ## 5. Invariantes de Telemetria y Formato
@@ -47,6 +51,7 @@ Guia maestra de desarrollo para el ecosistema OpenGluco (`app-mobile`, `app-wear
 
 ## 8. Protocolo de Publicación y Actualizaciones OTA (Bajo Demanda)
 - **Ejecución Únicamente Bajo Petición Explícita:** El asistente de IA NUNCA debe ejecutar procesos automáticos de compilación o publicación en segundo plano ni utilizar GitHub Actions para evitar costes o consumos no deseados.
+- **Gate de Revisión Previa:** Si el usuario solicita primero una auditoría, comprobación o modificación antes de publicar, se debe completar y verificar dicha revisión ANTES de incrementar versiones, compilar APKs o subir tags/releases.
 - **Flujo Guiado Bajo Demanda:** Cuando el usuario pida publicar una versión:
   1. Confirmar número de versión (`versionName`) y notas de la versión.
   2. Actualizar versiones en `build.gradle.kts` de `app-mobile`, `app-wear` y `app-auto`.

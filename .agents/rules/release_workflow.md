@@ -1,55 +1,20 @@
-# Protocolo de Publicación y Actualizaciones OTA (Bajo Demanda)
-
-Este documento es una guía de procedimiento estricta para el Asistente de IA (Antigravity). **Solo debe ejecutarse cuando el usuario lo solicite explícitamente** (por ejemplo: *"publica una nueva versión"*, *"crea la release 1.1.0"*, *"prepara la actualización"*).
-
+---
+trigger: model_decision
+description: Guardrails obligatorios para compilar, firmar, etiquetar y publicar releases locales de OpenGluco bajo demanda.
 ---
 
-## Principios Obligatorios:
-- **Ejecución Bajo Demanda Exclusiva:** No disparar compilaciones ni publicaciones automáticas en segundo plano sin orden del usuario.
-- **Coste Cero:** No utilizar GitHub Actions ni servicios de pago. Toda la compilación se realiza localmente en el entorno del proyecto.
-- **Invariantes del Proyecto:** Conservar formato 24h, tokens clínicos, cero emojis y blindaje legal MDDS.
+# Protocolo de Publicacion y Actualizaciones OTA (Bajo Demanda)
 
----
+Esta regla aplica unicamente cuando el usuario solicita compilar, publicar una release o desplegar actualizaciones en dispositivos.
 
-## Procedimiento Paso a Paso:
-
-### 1. Confirmación de Versión y Changelog
-- Determinar el nuevo `versionName` (ejemplo: si el actual es `1.0.0`, el siguiente será `1.1.0` o `1.0.1` según el alcance).
-- Redactar un resumen claro y en español de los cambios y mejoras clínicas introducidas.
-
-### 2. Sincronización de Versiones en Gradle
-- Actualizar `versionName` y aumentar `versionCode` en:
-  - `app-mobile/build.gradle.kts`
-  - `app-wear/build.gradle.kts`
-  - `app-auto/build.gradle.kts`
-
-### 3. Validación y Pruebas Unitarias
-- Ejecutar la suite de pruebas:
-  ```powershell
-  .\gradlew testDebugUnitTest
-  ```
-- Verificar que el 100% de los tests pasen con éxito.
-
-### 4. Compilación Local de APKs
-- Compilar los paquetes de los 3 módulos:
-  ```powershell
-  .\gradlew assembleDebug
-  ```
-
-### 5. Empaquetado y Organización de Artefactos
-- Crear el directorio `releases/vX.Y.Z/` y copiar los APKs con nombres estandarizados:
-  - `app-mobile/build/outputs/apk/debug/app-mobile-debug.apk` -> `releases/vX.Y.Z/OpenGluco-Mobile-vX.Y.Z.apk`
-  - `app-wear/build/outputs/apk/debug/app-wear-debug.apk` -> `releases/vX.Y.Z/OpenGluco-WearOS-vX.Y.Z.apk`
-  - `app-auto/build/outputs/apk/debug/app-auto-debug.apk` -> `releases/vX.Y.Z/OpenGluco-AndroidAuto-vX.Y.Z.apk`
-
-### 6. Versionado en Git
-- Crear commit y etiqueta anotada en Git:
-  ```powershell
-  git add .
-  git commit -m "Release vX.Y.Z - [Notas de la versión]"
-  git tag -a "vX.Y.Z" -m "OpenGluco vX.Y.Z: [Notas de la versión]"
-  ```
-
-### 7. Publicación de la Release
-- Publicar la release en GitHub con los APKs adjuntos mediante la API pública o proporcionar la URL directa con los archivos preparados en local.
-- Sincronizar el grafo de conocimiento: `python -m graphify.cli update .`.
+## Guardrails Obligatorios
+- **Ejecucion Bajo Demanda Exclusiva:** Nunca disparar compilaciones ni publicaciones en segundo plano ni utilizar GitHub Actions. Toda la compilacion es local y a coste cero.
+- **Gate de Revision Previa:** Si el usuario solicita primero revisar, auditar o modificar algo antes de subir la version, completar y verificar esos cambios ANTES de incrementar `versionCode`/`versionName`, compilar APKs o hacer push.
+- **Firma Oficial Obligatoria (`v1.3.0+`):** Compilar siempre con `.\gradlew assembleRelease --no-daemon` firmado con el certificado oficial `CN=OpenGluco` y verificar los 3 APKs con `apksigner verify --print-certs`. Nunca publicar APKs `debug`.
+- **Higiene de Secretos y Git:** Nunca imprimir ni commitear `keystore.properties` ni contraseñas/tokens. Nunca ejecutar `git add .` (evitar incluir `graphify-out/YYYY-MM-DD/`); usar `git add -u` mas rutas nuevas explicitas.
+- **Nombres de Artefactos Contractuales (`AppUpdateRepository`):**
+  - `OpenGluco-Mobile-vX.Y.Z.apk`
+  - `OpenGluco-Wear-vX.Y.Z.apk`
+  - `OpenGluco-Auto-vX.Y.Z.apk`
+- **Invariantes del Proyecto:** Conservar formato 24h, tokens clinicos, cero emojis, atribucion nominativa a Abbott Laboratories y descargo MDR/MDDS.
+- **Procedimiento Operativo:** Consultar la skill `.agents/skills/opengluco-release-ota/SKILL.md` para la carga segura del keystore, verificacion SHA-256, publicacion en GitHub con `gh.cmd --notes-file` y despliegue/OTA en Wear OS por ADB inalambrico.

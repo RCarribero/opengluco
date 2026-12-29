@@ -1,28 +1,36 @@
 package com.example.opengluco.mobile.ui.dashboard.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -152,248 +162,316 @@ fun WearUpdateDialog(
         isLoading = false
     }
 
+    val dismissInteraction = remember { MutableInteractionSource() }
+    val sheetInteraction = remember { MutableInteractionSource() }
+
     Dialog(
         onDismissRequest = { if (!isTransferring) onDismiss() },
-        properties = DialogProperties(dismissOnBackPress = !isTransferring, dismissOnClickOutside = !isTransferring)
+        properties = DialogProperties(
+            dismissOnBackPress = !isTransferring,
+            dismissOnClickOutside = !isTransferring,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        Card(
-            shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = if (colors.isDark) Color(0xFF0A0D13) else colors.background),
-            border = BorderStroke(1.dp, colors.hairlineDivider),
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp)
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.74f else 0.44f))
+                .clickable(
+                    interactionSource = dismissInteraction,
+                    indication = null,
+                    onClick = { if (!isTransferring) onDismiss() }
+                ),
+            contentAlignment = Alignment.BottomCenter
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 620.dp)
+                    .clickable(
+                        interactionSource = sheetInteraction,
+                        indication = null,
+                        onClick = {}
+                    ),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = colors.background,
+                border = BorderStroke(1.dp, colors.hairlineDivider)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(colors.mint.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Watch,
-                        contentDescription = "Reloj Wear OS",
-                        tint = colors.mint,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "Actualizar Reloj (Wear OS)",
-                    fontSize = 16.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center
-                )
-
-                val info = releaseInfo
-                if (info != null && info.versionName.isNotBlank()) {
-                    Text(
-                        text = "Última release disponible: v${info.versionName}",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.mint
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        color = colors.mint,
-                        modifier = Modifier.size(28.dp),
-                        strokeWidth = 2.5.dp
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stageMessage,
-                        fontSize = 12.sp,
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                } else {
-                    val targetNode = watchNodes.firstOrNull()
-                    Box(
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.surfaceSubtle)
-                            .padding(13.dp)
+                            .height(180.dp)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "RELOJ DETECTADO",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.8.sp,
-                                color = colors.textMuted
-                            )
-                            Text(
-                                text = targetNode?.displayName ?: "Sin reloj Wear OS conectado",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (targetNode != null) colors.textPrimary else colors.highAmber
-                            )
-                            if (targetNode == null) {
-                                Text(
-                                    text = "Asegúrate de tener el reloj vinculado por Bluetooth o en la misma red Wi-Fi.",
-                                    fontSize = 11.sp,
-                                    color = colors.textSecondary,
-                                    lineHeight = 15.sp
-                                )
-                            } else {
-                                val status = watchOtaStatus
-                                when {
-                                    status != null -> {
-                                        val permText = if (status.canInstall) "OTA listo" else "Falta permiso ADB"
-                                        Text(
-                                            text = "Instalado: v${status.versionName} · $permText",
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = if (status.canInstall) colors.mint else colors.highAmber
-                                        )
-                                    }
-                                    !pingFinished -> {
-                                        Text(
-                                            text = "Comprobando versión instalada en el reloj...",
-                                            fontSize = 11.sp,
-                                            color = colors.textSecondary
-                                        )
-                                    }
-                                    else -> {
-                                        Text(
-                                            text = "Sin respuesta OTA. Si el reloj tiene una versión anterior a v1.4.2, instálala una primera vez por ADB.",
-                                            fontSize = 11.sp,
-                                            color = colors.highAmber,
-                                            lineHeight = 15.sp
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        val centerAlpha = if (colors.isDark) 0.20f else 0.13f
+                        val midAlpha = if (colors.isDark) 0.06f else 0.04f
+                        val brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to colors.mint.copy(alpha = centerAlpha),
+                                0.50f to colors.mint.copy(alpha = midAlpha),
+                                1.0f to Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.5f, 0f),
+                            radius = size.width * 0.85f
+                        )
+                        drawRect(brush = brush)
                     }
 
-                    if (watchFeedback != null || watchNeedsPermission) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    (if (watchNeedsPermission) colors.highAmber else colors.mint).copy(alpha = 0.13f)
-                                )
-                                .padding(11.dp)
+                                .width(36.dp)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(colors.hairlineDivider)
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(colors.mint.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.Watch,
+                                contentDescription = "Reloj Wear OS",
+                                tint = colors.mint,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "Actualizar reloj (Wear OS)",
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                            val info = releaseInfo
+                            if (info != null && info.versionName.isNotBlank()) {
                                 Text(
-                                    text = watchFeedback
-                                        ?: "El reloj requiere conceder el permiso de instalación una sola vez por ADB:",
-                                    fontSize = 11.5.sp,
-                                    color = if (watchNeedsPermission) colors.highAmber else colors.mint,
-                                    lineHeight = 15.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    text = "Última release disponible: v${info.versionName}",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.mint
                                 )
-                                if (watchNeedsPermission) {
-                                    Text(
-                                        text = "adb shell appops set com.example.opengluco REQUEST_INSTALL_PACKAGES allow",
-                                        fontSize = 10.sp,
-                                        color = colors.textPrimary,
-                                        lineHeight = 14.sp
-                                    )
-                                }
                             }
                         }
-                    }
 
-                    if (errorMessage != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = errorMessage.orEmpty(),
-                            fontSize = 11.5.sp,
-                            color = colors.urgentCrimson,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 15.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    if (isTransferring) {
-                        LinearProgressIndicator(
-                            progress = { (progress / 100f).coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(7.dp)
-                                .clip(RoundedCornerShape(50)),
-                            color = colors.mint,
-                            trackColor = colors.hairlineDivider
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "$stageMessage ($progress%)",
-                            fontSize = 11.5.sp,
-                            color = colors.textSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = onDismiss,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(50),
-                                border = BorderStroke(1.dp, colors.hairlineDivider),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary)
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                color = colors.mint,
+                                modifier = Modifier
+                                    .padding(top = 6.dp)
+                                    .size(28.dp),
+                                strokeWidth = 2.5.dp
+                            )
+                            Text(
+                                text = stageMessage,
+                                fontSize = 12.sp,
+                                color = colors.textSecondary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(bottom = 10.dp)
+                            )
+                        } else {
+                            val info = releaseInfo
+                            val targetNode = watchNodes.firstOrNull()
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(colors.surfaceSubtle)
+                                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(16.dp))
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text("Cerrar", fontSize = 12.5.sp)
+                                Text(
+                                    text = "RELOJ DETECTADO",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    color = colors.textMuted
+                                )
+                                Text(
+                                    text = targetNode?.displayName ?: "Sin reloj Wear OS conectado",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (targetNode != null) colors.textPrimary else colors.highAmber
+                                )
+                                if (targetNode == null) {
+                                    Text(
+                                        text = "Asegúrate de tener el reloj vinculado por Bluetooth o en la misma red Wi-Fi.",
+                                        fontSize = 11.5.sp,
+                                        color = colors.textSecondary,
+                                        lineHeight = 15.sp
+                                    )
+                                } else {
+                                    val status = watchOtaStatus
+                                    when {
+                                        status != null -> {
+                                            val permText = if (status.canInstall) "OTA listo" else "Falta permiso ADB"
+                                            Text(
+                                                text = "Instalado: v${status.versionName} · $permText",
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = if (status.canInstall) colors.mint else colors.highAmber
+                                            )
+                                        }
+                                        !pingFinished -> {
+                                            Text(
+                                                text = "Comprobando versión instalada en el reloj...",
+                                                fontSize = 11.5.sp,
+                                                color = colors.textSecondary
+                                            )
+                                        }
+                                        else -> {
+                                            Text(
+                                                text = "Sin respuesta OTA. Si el reloj tiene una versión anterior a v1.4.2, instálala una primera vez por ADB.",
+                                                fontSize = 11.5.sp,
+                                                color = colors.highAmber,
+                                                lineHeight = 15.sp
+                                            )
+                                        }
+                                    }
+                                }
                             }
 
-                            val canSend = targetNode != null && info != null && info.apkDownloadUrl.isNotBlank()
-                            Button(
-                                onClick = {
-                                    if (targetNode == null || info == null) return@Button
-                                    isTransferring = true
-                                    errorMessage = null
-                                    watchFeedback = null
-                                    scope.launch {
-                                        val sendRes = WearApkUpdateSender.downloadAndSendToWatch(
-                                            context = context,
-                                            releaseInfo = info,
-                                            targetNode = targetNode,
-                                            onStage = { stageMessage = it },
-                                            onProgress = { progress = it }
+                            if (watchFeedback != null || watchNeedsPermission) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            (if (watchNeedsPermission) colors.highAmber else colors.mint).copy(alpha = 0.13f)
                                         )
-                                        isTransferring = false
-                                        sendRes.fold(
-                                            onSuccess = {
-                                                if (watchFeedback == null) {
-                                                    watchFeedback = "APK enviado a ${targetNode.displayName}. Revisa la notificación o abre OpenGluco en el reloj para pulsar Actualizar."
-                                                }
-                                            },
-                                            onFailure = { err ->
-                                                errorMessage = err.message ?: "No se pudo transferir la actualización al reloj."
-                                            }
+                                        .padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = watchFeedback
+                                            ?: "El reloj requiere conceder el permiso de instalación una sola vez por ADB:",
+                                        fontSize = 11.5.sp,
+                                        color = if (watchNeedsPermission) colors.highAmber else colors.mint,
+                                        lineHeight = 15.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    if (watchNeedsPermission) {
+                                        Text(
+                                            text = "adb shell appops set com.example.opengluco REQUEST_INSTALL_PACKAGES allow",
+                                            fontSize = 10.sp,
+                                            color = colors.textPrimary,
+                                            lineHeight = 14.sp
                                         )
                                     }
-                                },
-                                enabled = canSend,
-                                modifier = Modifier.weight(1.2f),
-                                shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.mint,
-                                    contentColor = if (colors.isDark) Color.Black else Color.White
+                                }
+                            }
+
+                            if (errorMessage != null) {
+                                Text(
+                                    text = errorMessage.orEmpty(),
+                                    fontSize = 12.sp,
+                                    color = colors.urgentCrimson,
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = 16.sp
                                 )
-                            ) {
-                                Text("Enviar al Reloj", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            }
+
+                            if (isTransferring) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    LinearProgressIndicator(
+                                        progress = { (progress / 100f).coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(50)),
+                                        color = colors.mint,
+                                        trackColor = colors.hairlineDivider
+                                    )
+                                    Text(
+                                        text = "$stageMessage ($progress%)",
+                                        fontSize = 11.5.sp,
+                                        color = colors.textSecondary,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp, bottom = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(colors.surfaceSubtle)
+                                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
+                                            .clickable(onClick = onDismiss),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("Cerrar", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
+                                    }
+
+                                    val canSend = targetNode != null && info != null && info.apkDownloadUrl.isNotBlank()
+                                    Button(
+                                        onClick = {
+                                            if (targetNode == null || info == null) return@Button
+                                            isTransferring = true
+                                            errorMessage = null
+                                            watchFeedback = null
+                                            scope.launch {
+                                                val sendRes = WearApkUpdateSender.downloadAndSendToWatch(
+                                                    context = context,
+                                                    releaseInfo = info,
+                                                    targetNode = targetNode,
+                                                    onStage = { stageMessage = it },
+                                                    onProgress = { progress = it }
+                                                )
+                                                isTransferring = false
+                                                sendRes.fold(
+                                                    onSuccess = {
+                                                        if (watchFeedback == null) {
+                                                            watchFeedback = "APK enviado a ${targetNode.displayName}. Revisa la notificación o abre OpenGluco en el reloj para pulsar Actualizar."
+                                                        }
+                                                    },
+                                                    onFailure = { err ->
+                                                        errorMessage = err.message ?: "No se pudo transferir la actualización al reloj."
+                                                    }
+                                                )
+                                            }
+                                        },
+                                        enabled = canSend,
+                                        modifier = Modifier
+                                            .weight(1.3f)
+                                            .height(48.dp),
+                                        shape = RoundedCornerShape(50),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colors.mint,
+                                            contentColor = if (colors.isDark) Color.Black else Color.White
+                                        )
+                                    ) {
+                                        Text("Enviar al reloj", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
                             }
                         }
                     }

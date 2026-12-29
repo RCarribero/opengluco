@@ -57,7 +57,7 @@ fun WearStatDetailModal(
     sensorDays: Int,
     sensorSerial: String,
     sensorModel: String = "FreeStyle Libre",
-    totalWearDays: Int = 14,
+    totalWearDays: Int = 15,
     trendText: String,
     onDismiss: () -> Unit,
     sensorState: com.example.opengluco.core.model.SensorLifecycleState = com.example.opengluco.core.model.SensorLifecycleState.NoSensor,

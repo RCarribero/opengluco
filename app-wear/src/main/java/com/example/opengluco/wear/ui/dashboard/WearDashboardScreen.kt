@@ -408,7 +408,7 @@ fun WearDashboardScreen(
                     sensorDays = state.sensor?.getRemainingDays() ?: 0,
                     sensorSerial = state.sensor?.serialNumber ?: "",
                     sensorModel = state.sensor?.sensorModelName ?: "FreeStyle Libre",
-                    totalWearDays = state.sensor?.totalLifetimeDays ?: 14,
+                    totalWearDays = state.sensor?.totalLifetimeDays ?: 15,
                     trendText = state.currentMeasurement?.trendText ?: "Estable",
                     sensorState = sensorLifecycle,
                     onDismiss = { activeModal = DetailModalType.NONE }
