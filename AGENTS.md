@@ -21,7 +21,7 @@ Guia maestra de desarrollo para el ecosistema OpenGluco (`app-mobile`, `app-wear
 - Navegacion del sistema: toda subpantalla o vista superpuesta (`Informes -> Ajustes -> Dashboard`) debe registrar `BackHandler` para retroceder sin cerrar la app inesperadamente.
 - La barra superior (`TopAppBar`) solo debe incluir paciente, refresco y engranaje de Ajustes.
 - Los botones "Vincular" y "Cerrar Sesion" residen exclusivamente dentro de Ajustes (`MobileSettingsScreen` / `SettingsDialog`).
-- La grafica cuenta con numeros de nivel de glucosa en el eje Y, bolita interactiva (scrubber) con valores exactos deduplicados (suavizado Catmull-Rom puramente visual), linea guia vertical, sincronizacion en vivo con el valor hero y pop-up flotante clinico con hora (`HH:mm`) y valor.
+- La grafica abre por defecto en `12h` (`DashboardTimeframe.H12`), agrupa lecturas en ventanas alineadas de 3 minutos (`CgmCurveSmoother.aggregateByTimeWindow`, preservando exacta la ultima lectura en vivo) para evitar dientes de sierra y suaviza visualmente con Catmull-Rom, manteniendo en SQLite el 100% de las lecturas reales minuto a minuto deduplicadas para metricas, TIR, informes y alarmas; incluye eje Y numerico, bolita interactiva (scrubber), linea guia vertical y pop-up flotante clinico con hora (`HH:mm`) y valor.
 
 ## 3. App Reloj (`app-wear`)
 - Sistema visual **Lienzo Unificado Circular OLED (`#000000`)** con sombreado ambiental radial dinamico segun nivel de glucosa, cifra hero y flecha interactivas con feedback tactil.

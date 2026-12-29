@@ -1114,95 +1114,148 @@ fun GlucoseEventDeleteDialog(
     val markerTime = remember(marker.timestampMs) {
         SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(marker.timestampMs))
     }
+    val dismissInteraction = remember { MutableInteractionSource() }
+    val sheetInteraction = remember { MutableInteractionSource() }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = if (colors.isDark) Color(0xFF0A0E14) else colors.background,
-            border = BorderStroke(1.dp, colors.hairlineDivider),
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp)
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.74f else 0.44f))
+                .clickable(
+                    interactionSource = dismissInteraction,
+                    indication = null,
+                    onClick = onDismiss
+                ),
+            contentAlignment = Alignment.BottomCenter
         ) {
-            Column(
-                modifier = Modifier.padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = sheetInteraction,
+                        indication = null,
+                        onClick = {}
+                    ),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = colors.background,
+                border = BorderStroke(1.dp, colors.hairlineDivider)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(colors.lowCoral.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = null,
-                        tint = colors.lowCoral,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "¿Eliminar esta nota?",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = "Se eliminará la marca de ${marker.type.label.lowercase(Locale.getDefault())} del $markerTime.",
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp,
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Canvas(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(colors.surfaceSubtle)
-                            .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
-                            .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .height(170.dp)
                     ) {
-                        Text(
-                            text = "Cancelar",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textSecondary
+                        val centerAlpha = if (colors.isDark) 0.22f else 0.13f
+                        val midAlpha = if (colors.isDark) 0.06f else 0.04f
+                        val brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to colors.lowCoral.copy(alpha = centerAlpha),
+                                0.50f to colors.lowCoral.copy(alpha = midAlpha),
+                                1.0f to Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.5f, 0f),
+                            radius = size.width * 0.85f
                         )
+                        drawRect(brush = brush)
                     }
 
-                    Button(
-                        onClick = onConfirm,
+                    Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp),
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.lowCoral,
-                            contentColor = if (colors.isDark) Color.Black else Color.White
-                        )
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 22.dp, vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = "Eliminar",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                        Box(
+                            modifier = Modifier
+                                .width(36.dp)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(colors.hairlineDivider)
                         )
+
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(colors.lowCoral.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = null,
+                                tint = colors.lowCoral,
+                                modifier = Modifier.size(23.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "¿Eliminar esta nota?",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.textPrimary,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Text(
+                            text = "Se eliminará la marca de ${marker.type.label.lowercase(Locale.getDefault())} del $markerTime.",
+                            fontSize = 12.5.sp,
+                            lineHeight = 18.sp,
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp, bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(colors.surfaceSubtle)
+                                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(50))
+                                    .clickable(onClick = onDismiss),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Cancelar",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.textSecondary
+                                )
+                            }
+
+                            Button(
+                                onClick = onConfirm,
+                                modifier = Modifier
+                                    .weight(1.2f)
+                                    .height(48.dp),
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.lowCoral,
+                                    contentColor = if (colors.isDark) Color.Black else Color.White
+                                )
+                            ) {
+                                Text(
+                                    text = "Eliminar",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
                 }
             }

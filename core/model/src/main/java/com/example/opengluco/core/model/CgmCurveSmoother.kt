@@ -94,6 +94,89 @@ object CgmCurveSmoother {
     }
 
     /**
+     * Agrupa lecturas en ventanas fijas alineadas al reloj de [windowMs] (por defecto 3 minutos)
+     * calculando la media aritmetica de los registros dentro de cada ventana para eliminar los
+     * dientes de sierra del muestreo minuto a minuto sin desplazar la curva en cada refresco.
+     *
+     * - Deduplica lecturas con el mismo epochMs antes de promediar.
+     * - Las lecturas dispersas (ya separadas >= [windowMs], ej. historico de 15 min) se conservan intactas.
+     * - Si [preserveLatestExact] es true, el ultimo punto conserva el valor exacto en vivo del sensor
+     *   para coincidir con la cifra protagonista (Hero).
+     */
+    fun aggregateByTimeWindow(
+        readings: List<GlucoseMeasurement>,
+        windowMs: Long = 3 * 60 * 1000L,
+        preserveLatestExact: Boolean = true
+    ): List<GlucoseMeasurement> {
+        if (readings.isEmpty()) return emptyList()
+
+        val byEpoch = LinkedHashMap<Long, GlucoseMeasurement>(readings.size)
+        for (i in readings.indices) {
+            val item = readings[i]
+            if (item.numericValue > 0.0) {
+                val ep = item.getEpochMillis()
+                if (ep > 0L) byEpoch[ep] = item
+            }
+        }
+        if (byEpoch.isEmpty()) return emptyList()
+
+        val deduped = ArrayList<GlucoseMeasurement>(byEpoch.values)
+        deduped.sortBy { it.getEpochMillis() }
+
+        if (deduped.size <= 1 || windowMs <= 0L) return deduped
+
+        val result = ArrayList<GlucoseMeasurement>(deduped.size)
+        var currentSlot = deduped.first().getEpochMillis() / windowMs
+        var sum = 0.0
+        var count = 0
+        var latestInSlot = deduped.first()
+
+        fun flushBucket() {
+            if (count <= 0) return
+            if (count == 1) {
+                result.add(latestInSlot)
+            } else {
+                val avgValue = sum / count
+                result.add(
+                    latestInSlot.copy(
+                        valueInMgPerDl = avgValue,
+                        value = avgValue
+                    ).apply {
+                        setCachedTime(latestInSlot.getEpochMillis(), latestInSlot.getDisplayTime())
+                    }
+                )
+            }
+        }
+
+        for (i in deduped.indices) {
+            val m = deduped[i]
+            val slot = m.getEpochMillis() / windowMs
+            if (slot == currentSlot) {
+                sum += m.numericValue
+                count++
+                latestInSlot = m
+            } else {
+                flushBucket()
+                currentSlot = slot
+                sum = m.numericValue
+                count = 1
+                latestInSlot = m
+            }
+        }
+        flushBucket()
+
+        if (deduped.size >= 2 && result.size == 1) {
+            return listOf(deduped.first(), deduped.last())
+        }
+
+        if (preserveLatestExact && result.isNotEmpty()) {
+            result[result.lastIndex] = deduped.last()
+        }
+
+        return result
+    }
+
+    /**
      * Muestrea las lecturas reduciendo a 1 punto por cada 3 lecturas recibidas.
      * Elimina el micro-ruido de muestreo y evita curvas con dientes de sierra ("muchos picos").
      * Si [useWeightedAverage] es true, aplica ponderación fisiológica (0.25, 0.50, 0.25)

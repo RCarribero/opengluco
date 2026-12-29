@@ -132,4 +132,66 @@ class CgmCurveSmootherTest {
             assertEquals(pairSegments[i].endY, arraySegments[i].endY, 0.0001f)
         }
     }
+
+    @Test
+    fun testAggregateByTimeWindow_averagesThreeMinuteClockBucketsAndRemovesSawtooth() {
+        val readings = listOf(
+            GlucoseMeasurement(valueInMgPerDl = 110.0, timestamp = "8/27/2026 10:00:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 116.0, timestamp = "8/27/2026 10:01:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 110.0, timestamp = "8/27/2026 10:02:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 112.0, timestamp = "8/27/2026 10:03:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 118.0, timestamp = "8/27/2026 10:04:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 112.0, timestamp = "8/27/2026 10:05:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 114.0, timestamp = "8/27/2026 10:06:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 120.0, timestamp = "8/27/2026 10:07:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 115.0, timestamp = "8/27/2026 10:08:00 AM")
+        )
+
+        val aggExactTip = CgmCurveSmoother.aggregateByTimeWindow(readings, preserveLatestExact = true)
+        assertEquals(3, aggExactTip.size)
+        assertEquals(112.0, aggExactTip[0].numericValue, 0.001)
+        assertEquals("8/27/2026 10:02:00 AM", aggExactTip[0].timestamp)
+        assertEquals(114.0, aggExactTip[1].numericValue, 0.001)
+        assertEquals("8/27/2026 10:05:00 AM", aggExactTip[1].timestamp)
+        assertEquals(115.0, aggExactTip[2].numericValue, 0.001)
+        assertEquals("8/27/2026 10:08:00 AM", aggExactTip[2].timestamp)
+
+        val aggMeanTip = CgmCurveSmoother.aggregateByTimeWindow(readings, preserveLatestExact = false)
+        assertEquals(3, aggMeanTip.size)
+        assertEquals(112.0, aggMeanTip[0].numericValue, 0.001)
+        assertEquals(114.0, aggMeanTip[1].numericValue, 0.001)
+        assertEquals((114.0 + 120.0 + 115.0) / 3.0, aggMeanTip[2].numericValue, 0.001)
+        assertEquals("8/27/2026 10:08:00 AM", aggMeanTip[2].timestamp)
+    }
+
+    @Test
+    fun testAggregateByTimeWindow_preservesSparseReadings() {
+        val sparse = listOf(
+            GlucoseMeasurement(valueInMgPerDl = 100.0, timestamp = "8/27/2026 10:00:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 128.0, timestamp = "8/27/2026 10:15:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 112.0, timestamp = "8/27/2026 10:30:00 AM")
+        )
+
+        val agg = CgmCurveSmoother.aggregateByTimeWindow(sparse)
+        assertEquals(3, agg.size)
+        assertEquals(100.0, agg[0].numericValue, 0.001)
+        assertEquals(128.0, agg[1].numericValue, 0.001)
+        assertEquals(112.0, agg[2].numericValue, 0.001)
+    }
+
+    @Test
+    fun testAggregateByTimeWindow_deduplicatesAndHandlesTwoPointsInSameSlot() {
+        val duplicatesAndTwoInSlot = listOf(
+            GlucoseMeasurement(valueInMgPerDl = 105.0, timestamp = "8/27/2026 10:00:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 107.0, timestamp = "8/27/2026 10:00:00 AM"),
+            GlucoseMeasurement(valueInMgPerDl = 111.0, timestamp = "8/27/2026 10:01:00 AM")
+        )
+
+        val agg = CgmCurveSmoother.aggregateByTimeWindow(duplicatesAndTwoInSlot)
+        assertEquals(2, agg.size)
+        assertEquals(107.0, agg[0].numericValue, 0.001)
+        assertEquals("8/27/2026 10:00:00 AM", agg[0].timestamp)
+        assertEquals(111.0, agg[1].numericValue, 0.001)
+        assertEquals("8/27/2026 10:01:00 AM", agg[1].timestamp)
+    }
 }

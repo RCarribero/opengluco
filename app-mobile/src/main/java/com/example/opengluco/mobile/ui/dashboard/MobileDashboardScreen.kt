@@ -91,13 +91,10 @@ import com.example.opengluco.mobile.ui.dashboard.components.TargetRangeDialog
 import com.example.opengluco.mobile.ui.dashboard.components.SensorDurationDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -225,7 +222,7 @@ fun MobileDashboardScreen(
     var showAlarmsManagementDialog by remember { mutableStateOf(false) }
     var currentSensor by remember { mutableStateOf<com.example.opengluco.core.model.SensorInfo?>(preferencesRepository.getCachedSensorSync(null)) }
     var rawSensorState by remember { mutableStateOf<com.example.opengluco.core.model.SensorInfo?>(preferencesRepository.getCachedSensorSync(null)) }
-    var selectedChartTimeframe by remember { mutableStateOf(DashboardTimeframe.H24) }
+    var selectedChartTimeframe by remember { mutableStateOf(DashboardTimeframe.H12) }
     var showTargetRangeDialog by remember { mutableStateOf(false) }
     var showSensorDurationDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -263,6 +260,7 @@ fun MobileDashboardScreen(
 
     val updateRepo = remember { AppUpdateRepository() }
     var availableReleaseInfo by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var latestDetectedVersion by remember { mutableStateOf<String?>(null) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
     var showWearUpdateDialog by remember { mutableStateOf(false) }
 
@@ -278,9 +276,13 @@ fun MobileDashboardScreen(
             res.fold(
                 onSuccess = { info ->
                     if (info.isUpdateAvailable) {
+                        latestDetectedVersion = info.versionName
                         availableReleaseInfo = info
-                    } else if (manual) {
-                        Toast.makeText(context, "OpenGluco esta actualizado (v$currentVersion)", Toast.LENGTH_SHORT).show()
+                    } else {
+                        latestDetectedVersion = null
+                        if (manual) {
+                            Toast.makeText(context, "OpenGluco está actualizado (v$currentVersion)", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 },
                 onFailure = {
@@ -780,6 +782,8 @@ fun MobileDashboardScreen(
                     onLogout()
                 }
             },
+            isCheckingUpdates = isCheckingUpdates,
+            pendingUpdateVersion = latestDetectedVersion,
             onCheckUpdates = { checkAppUpdates(manual = true) },
             onOpenWearUpdate = { showWearUpdateDialog = true },
             onLogout = {
@@ -1630,6 +1634,8 @@ private fun MobileSettingsScreen(
     onOpenQrScanner: () -> Unit,
     onExportCsv: () -> Unit,
     onRequestDeleteData: () -> Unit,
+    isCheckingUpdates: Boolean = false,
+    pendingUpdateVersion: String? = null,
     onCheckUpdates: () -> Unit,
     onOpenWearUpdate: () -> Unit = {},
     onLogout: () -> Unit,
@@ -1839,27 +1845,28 @@ private fun MobileSettingsScreen(
                         )
                     }
 
-                    // 3. DATOS, ACTUALIZACIONES Y MARCO LEGAL
+                    // 3. ACTUALIZACIONES (Seccion dedicada para movil y reloj Wear OS)
                     val currentAppVersion = remember {
                         try {
                             context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "--"
                         } catch (_: Exception) { "--" }
                     }
 
-                    SettingsGroupCard(title = "DATOS Y LEGAL") {
-                        SettingsNavigationRow(
-                            icon = Icons.Default.Assessment,
-                            title = "Exportar Historial (CSV)",
-                            subtitle = "Portabilidad clínica Art. 20 RGPD",
-                            onClick = onExportCsv
-                        )
-
-                        SettingsDivider()
-
+                    SettingsGroupCard(title = "ACTUALIZACIONES") {
                         SettingsNavigationRow(
                             icon = Icons.Default.SystemUpdate,
-                            title = "Buscar Actualizaciones",
-                            subtitle = "Versión instalada v$currentAppVersion",
+                            title = "Buscar actualizaciones",
+                            subtitle = if (isCheckingUpdates) {
+                                "Comprobando última versión en GitHub..."
+                            } else {
+                                "Versión instalada v$currentAppVersion"
+                            },
+                            badge = when {
+                                isCheckingUpdates -> "Buscando..."
+                                !pendingUpdateVersion.isNullOrBlank() -> "Nueva v$pendingUpdateVersion"
+                                else -> "Comprobar"
+                            },
+                            badgeColor = colors.mint,
                             onClick = onCheckUpdates
                         )
 
@@ -1867,9 +1874,21 @@ private fun MobileSettingsScreen(
 
                         SettingsNavigationRow(
                             icon = Icons.Default.Watch,
-                            title = "Actualizar Reloj (Wear OS)",
+                            title = "Actualizar reloj (Wear OS)",
                             subtitle = "Enviar última versión por Bluetooth / Wi-Fi",
+                            badge = "OTA",
+                            badgeColor = colors.arcticCyan,
                             onClick = onOpenWearUpdate
+                        )
+                    }
+
+                    // 4. DATOS Y MARCO LEGAL
+                    SettingsGroupCard(title = "DATOS Y LEGAL") {
+                        SettingsNavigationRow(
+                            icon = Icons.Default.Assessment,
+                            title = "Exportar Historial (CSV)",
+                            subtitle = "Portabilidad clínica Art. 20 RGPD",
+                            onClick = onExportCsv
                         )
 
                         SettingsDivider()
@@ -2373,7 +2392,7 @@ private fun formatChartTime(raw: String?): String {
 @Composable
 fun MobileGlucoseChart(
     history: List<GlucoseMeasurement>,
-    timeframe: DashboardTimeframe = DashboardTimeframe.H24,
+    timeframe: DashboardTimeframe = DashboardTimeframe.H12,
     targetLow: Int = 70,
     targetHigh: Int = 180,
     alarms: List<GlucoseAlarm> = emptyList(),
@@ -2389,18 +2408,14 @@ fun MobileGlucoseChart(
     val colors = ClinicalTheme.colors
     val haptic = LocalHapticFeedback.current
 
-    // Conservar lecturas reales exactas del sensor deduplicadas por timestamp
-    // (sin alterar valores numericos ni recortar picos/hipoglucemias; el suavizado es puramente visual via Catmull-Rom)
+    // Agrupar lecturas en ventanas alineadas de 3 minutos (media aritmetica por ventana,
+    // preservando exacta la ultima lectura en vivo) para eliminar dientes de sierra del muestreo 1 min.
     val validMeasurements = remember(history) {
-        val byEpoch = LinkedHashMap<Long, GlucoseMeasurement>(history.size)
-        for (i in history.indices) {
-            val item = history[i]
-            if (item.numericValue > 0.0) {
-                val ep = item.getEpochMillis()
-                if (ep > 0L) byEpoch[ep] = item
-            }
-        }
-        byEpoch.values.sortedBy { it.getEpochMillis() }
+        com.example.opengluco.core.model.CgmCurveSmoother.aggregateByTimeWindow(
+            readings = history,
+            windowMs = 3 * 60 * 1000L,
+            preserveLatestExact = true
+        )
     }
 
     if (validMeasurements.size < 2) {
@@ -2975,262 +2990,175 @@ private fun DashboardClinicalErrorBanner(
     onRetry: () -> Unit
 ) {
     val colors = ClinicalTheme.colors
-    if (clinicalError is ClinicalErrorType.AuthExpired) {
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.urgentCrimson.copy(alpha = if (colors.isDark) 0.16f else 0.10f)),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.urgentCrimson.copy(alpha = 0.45f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.LockReset,
-                    contentDescription = null,
-                    tint = colors.urgentCrimson,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Sesión Caducada",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = colors.urgentCrimson
-                    )
-                    Text(
-                        text = "Tus credenciales de LibreLinkUp han expirado. Vuelve a iniciar sesión.",
-                        fontSize = 11.5.sp,
-                        color = colors.textSecondary,
-                        lineHeight = 15.sp
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = onReconnect,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.urgentCrimson),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("Reconectar", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+    when (clinicalError) {
+        is ClinicalErrorType.AuthExpired -> {
+            UnifiedBannerStrip(
+                accentColor = colors.urgentCrimson,
+                icon = Icons.Default.LockReset,
+                title = "Sesión caducada",
+                subtitle = "Tus credenciales de LibreLinkUp han expirado. Vuelve a iniciar sesión.",
+                actionLabel = "Reconectar",
+                onAction = onReconnect
+            )
         }
-    } else if (clinicalError is ClinicalErrorType.NetworkError) {
-        Card(
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.highAmber.copy(alpha = if (colors.isDark) 0.15f else 0.10f)),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.highAmber.copy(alpha = 0.40f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CloudOff,
-                    contentDescription = null,
-                    tint = colors.highAmber,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Sin conexión a Internet • Mostrando datos locales",
-                    fontSize = 11.5.sp,
-                    color = colors.highAmber,
-                    modifier = Modifier.weight(1f),
-                    fontWeight = FontWeight.Medium
-                )
-                TextButton(onClick = onRetry) {
-                    Text(
-                        text = "Reintentar",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.highAmber
-                    )
-                }
-            }
+        is ClinicalErrorType.NetworkError -> {
+            UnifiedBannerStrip(
+                accentColor = colors.highAmber,
+                icon = Icons.Default.CloudOff,
+                title = "Sin conexión",
+                subtitle = "Mostrando lecturas locales almacenadas en el dispositivo.",
+                actionLabel = "Reintentar",
+                onAction = onRetry
+            )
         }
-    } else if (clinicalError is ClinicalErrorType.NoPatients) {
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceCard),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.surfaceBorder),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        is ClinicalErrorType.NoPatients -> {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.surfaceSubtle)
+                    .border(1.dp, colors.hairlineDivider, RoundedCornerShape(20.dp))
+                    .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.PersonOff,
-                    contentDescription = null,
-                    tint = colors.mint,
-                    modifier = Modifier.size(36.dp)
-                )
-                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(colors.mint.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PersonOff,
+                        contentDescription = null,
+                        tint = colors.mint,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
                 Text(
-                    text = "Sin Pacientes Vinculados",
+                    text = "Sin pacientes vinculados",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     color = colors.textPrimary
                 )
-                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Esta cuenta de LibreLinkUp no tiene pacientes asignados. Comparte la glucosa desde la app FreeStyle Libre del paciente a este email.",
-                    fontSize = 11.5.sp,
+                    text = "Esta cuenta de LibreLinkUp no tiene pacientes asignados. Comparte la glucosa desde la app FreeStyle Libre del paciente a este correo.",
+                    fontSize = 12.sp,
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center,
-                    lineHeight = 15.sp
+                    lineHeight = 16.sp
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Button(
                     onClick = onRetry,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.mint),
-                    shape = RoundedCornerShape(10.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.mint,
+                        contentColor = if (colors.isDark) Color.Black else Color.White
+                    ),
+                    shape = RoundedCornerShape(50)
                 ) {
-                    Text("Comprobar de Nuevo", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Comprobar de nuevo", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
-    } else if (clinicalError is ClinicalErrorType.NoSensor) {
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceCard),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.surfaceBorder),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Sensors,
-                    contentDescription = null,
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Sin Sensor Activo",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = "No hay un sensor FreeStyle Libre iniciado o vinculado en esta cuenta.",
-                        fontSize = 11.5.sp,
-                        color = colors.textSecondary,
-                        lineHeight = 15.sp
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = onRetry,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.mint),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("Actualizar", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+        is ClinicalErrorType.NoSensor -> {
+            UnifiedBannerStrip(
+                accentColor = colors.mint,
+                icon = Icons.Default.Sensors,
+                title = "Sin sensor activo",
+                subtitle = "No hay un sensor FreeStyle Libre iniciado o vinculado en esta cuenta.",
+                actionLabel = "Actualizar",
+                onAction = onRetry
+            )
         }
-    } else if (clinicalError is ClinicalErrorType.SensorExpired) {
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.urgentCrimson.copy(alpha = if (colors.isDark) 0.16f else 0.10f)),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.urgentCrimson.copy(alpha = 0.45f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.WarningAmber,
-                    contentDescription = null,
-                    tint = colors.urgentCrimson,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Sensor Expirado",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = colors.urgentCrimson
-                    )
-                    Text(
-                        text = "El sensor FreeStyle Libre ha finalizado su periodo de vida util. Aplica e inicia un sensor nuevo.",
-                        fontSize = 11.5.sp,
-                        color = colors.textSecondary,
-                        lineHeight = 15.sp
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = onRetry,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.urgentCrimson),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("Comprobar", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+        is ClinicalErrorType.SensorExpired -> {
+            UnifiedBannerStrip(
+                accentColor = colors.urgentCrimson,
+                icon = Icons.Default.WarningAmber,
+                title = "Sensor expirado",
+                subtitle = "El sensor FreeStyle Libre ha finalizado su periodo de vida útil.",
+                actionLabel = "Comprobar",
+                onAction = onRetry
+            )
         }
-    } else if (clinicalError is ClinicalErrorType.SensorWarmingUp) {
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.highAmber.copy(alpha = if (colors.isDark) 0.15f else 0.10f)),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.highAmber.copy(alpha = 0.40f)),
-            modifier = Modifier.fillMaxWidth()
+        is ClinicalErrorType.SensorWarmingUp -> {
+            UnifiedBannerStrip(
+                accentColor = colors.highAmber,
+                icon = Icons.Default.AccessTime,
+                title = "Sensor en calentamiento",
+                subtitle = "Lecturas disponibles en aprox. ${clinicalError.remainingMinutes} min.",
+                actionLabel = "Refrescar",
+                onAction = onRetry
+            )
+        }
+        else -> {}
+    }
+}
+
+@Composable
+private fun UnifiedBannerStrip(
+    accentColor: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    actionLabel: String,
+    onAction: () -> Unit
+) {
+    val colors = ClinicalTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(accentColor.copy(alpha = if (colors.isDark) 0.12f else 0.09f))
+            .border(1.dp, accentColor.copy(alpha = 0.36f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(accentColor.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.AccessTime,
-                    contentDescription = null,
-                    tint = colors.highAmber,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Sensor en Calentamiento",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = colors.highAmber
-                    )
-                    Text(
-                        text = "El sensor se esta inicializando. Mediciones disponibles en aprox. ${(clinicalError as? ClinicalErrorType.SensorWarmingUp)?.remainingMinutes ?: 60} min.",
-                        fontSize = 11.5.sp,
-                        color = colors.textSecondary,
-                        lineHeight = 15.sp
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = onRetry,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.highAmber),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("Refrescar", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = accentColor
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.5.sp,
+                color = colors.textSecondary,
+                lineHeight = 15.sp
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(accentColor)
+                .clickable(onClick = onAction)
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = actionLabel,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (accentColor == colors.urgentCrimson) Color.White else if (colors.isDark) Color.Black else Color.White
+            )
         }
     }
 }

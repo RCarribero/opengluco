@@ -33,6 +33,7 @@ Este documento establece las pautas maestras y restricciones obligatorias para e
    - La barra superior solo debe contener la informacion del paciente, el boton de refresco y el boton de engranaje (Ajustes).
    - Los botones de **"Vincular"** y **"Cerrar Sesion"** deben ubicarse exclusivamente dentro de Ajustes (`MobileSettingsScreen` / `SettingsDialog`), nunca sueltos en la vista principal ni en botones flotantes inferiores.
 2. **Grafica Continua con Scrubber:**
+   - La vista inicial por defecto es `12h` (`DashboardTimeframe.H12`).
    - Debe incluir numeros de nivel de glucosa en el eje Y y una bolita indicadora en la curva (por defecto en el punto mas reciente con halo verde menta `#4ADE80`).
    - Al tocar o arrastrar el dedo horizontalmente (`pointerInput`), debe trazar una linea vertical discontinua y desplegar un **pop-up flotante** con la hora exacta (`HH:mm`), el valor de glucosa y su etiqueta clinica.
 3. **Formato de Horas:**
@@ -86,8 +87,8 @@ Este documento establece las pautas maestras y restricciones obligatorias para e
 
 ## 5. Invariantes de Telemetria y Formateo
 
-1. **Deduplicacion Estricta y Fidelidad del Scrubber:**
-   - Toda nueva lectura recibida por polling o refresco manual debe insertarse con deduplicacion por timestamp (`epochMs`), evitando lecturas duplicadas en la persistencia local.
-   - El scrubber de la grafica debe exponer exactamente las lecturas deduplicadas del sensor sin submuestreo ni suavizado numerico (la interpolacion Catmull-Rom es estrictamente visual).
+1. **Deduplicacion Estricta y Promedio Visual de 3 Minutos:**
+   - Toda nueva lectura recibida por polling o refresco manual debe insertarse con deduplicacion por timestamp (`epochMs`), manteniendo el 100% de las lecturas reales minuto a minuto en SQLite para metricas, TIR, informes y alarmas.
+   - Para evitar dientes de sierra por micro-oscilaciones minuto a minuto, las graficas de movil y reloj agrupan las lecturas en ventanas fijas alineadas al reloj de 3 minutos mediante `CgmCurveSmoother.aggregateByTimeWindow` (media aritmetica por ventana, preservando exacta la ultima lectura en vivo para coincidir con el hero) junto con interpolacion visual Catmull-Rom.
 2. **Coincidencia Exacta de Horas:**
    - La hora mostrada en la bolita (scrubber), en el pop-up flotante y en el badge de ultima actualizacion debe coincidir exactamente con el timestamp emitido por el sensor en formato 24h (`HH:mm`).

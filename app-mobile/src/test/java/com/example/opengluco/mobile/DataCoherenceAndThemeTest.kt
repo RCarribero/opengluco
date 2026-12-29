@@ -120,6 +120,24 @@ class DataCoherenceAndThemeTest {
     }
 
     @Test
+    fun testChartDefaultsTo12Hours_andUsesThreeMinuteAggregation() {
+        val dashboardFile = File("src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt")
+        val content = dashboardFile.readText()
+        assertTrue(
+            "selectedChartTimeframe must default to DashboardTimeframe.H12",
+            content.contains("selectedChartTimeframe by remember { mutableStateOf(DashboardTimeframe.H12) }")
+        )
+        assertTrue(
+            "MobileGlucoseChart must default timeframe parameter to DashboardTimeframe.H12",
+            content.contains("timeframe: DashboardTimeframe = DashboardTimeframe.H12")
+        )
+        assertTrue(
+            "MobileGlucoseChart must use aggregateByTimeWindow for 3-minute bucketing",
+            content.contains("CgmCurveSmoother.aggregateByTimeWindow(")
+        )
+    }
+
+    @Test
     fun testDialogsAndPopups_noGenericAiPhrases() {
         val dashboardFile = File("src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt")
         val dashboardContent = dashboardFile.readText()
