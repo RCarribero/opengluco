@@ -38,6 +38,7 @@ object WearApkUpdateSender {
     const val PATH_OTA_PING = "/opengluco_wear_ota_ping"
     const val PATH_OTA_META = "/opengluco_wear_ota_meta"
     const val PATH_OTA_APK = "/opengluco_wear_ota_apk"
+    const val PATH_OTA_DIRECT_URL = "/opengluco_wear_ota_direct_url"
     const val PATH_OTA_STATUS = "/opengluco_wear_ota_status"
 
     private val repository = AppUpdateRepository()
@@ -73,6 +74,86 @@ object WearApkUpdateSender {
             currentVersionName = "0.0.0",
             targetKeyword = "Wear"
         )
+    }
+
+    /**
+     * Dispara una descarga directa por HTTPS en el propio reloj enviando solo un mensaje ligero
+     * (~250 bytes) con la URL oficial de GitHub Releases y el digest SHA-256 esperado.
+     * Evita el tunel Bluetooth ChannelClient para archivos grandes.
+     */
+    suspend fun triggerDirectWatchUpdate(
+        context: Context,
+        releaseInfo: AppReleaseInfo,
+        targetNode: ConnectedWatchNode,
+        onStage: (String) -> Unit,
+        onProgress: (Int) -> Unit
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (releaseInfo.apkDownloadUrl.isBlank()) {
+            return@withContext Result.failure(IllegalStateException("La release no incluye un APK para Wear OS."))
+        }
+
+        val messageClient = Wearable.getMessageClient(context)
+        val watchVerdict = CompletableDeferred<String>()
+        val statusListener = MessageClient.OnMessageReceivedListener { event ->
+            if (event.path == PATH_OTA_STATUS && event.sourceNodeId == targetNode.id) {
+                val payload = String(event.data, Charsets.UTF_8)
+                when {
+                    payload.startsWith("PROGRESS:") -> {
+                        val pct = payload.substringAfter("PROGRESS:").toIntOrNull()
+                        if (pct != null) {
+                            onProgress(pct.coerceIn(5, 95))
+                            onStage("El reloj está descargando v${releaseInfo.versionName} por HTTPS...")
+                        }
+                    }
+                    payload.startsWith("READY:") ||
+                        payload.startsWith("NEEDS_PERMISSION:") ||
+                        payload.startsWith("ERROR:") -> {
+                        watchVerdict.complete(payload)
+                    }
+                }
+            }
+        }
+
+        try {
+            messageClient.addListener(statusListener)
+            onStage("Solicitando descarga HTTPS directa en ${targetNode.displayName}...")
+            onProgress(5)
+
+            val payloadJson = JSONObject().apply {
+                put("versionName", releaseInfo.versionName)
+                put("apkDownloadUrl", releaseInfo.apkDownloadUrl)
+                put("sha256", releaseInfo.apkSha256)
+            }.toString()
+
+            awaitTask(
+                messageClient.sendMessage(
+                    targetNode.id,
+                    PATH_OTA_DIRECT_URL,
+                    payloadJson.toByteArray(Charsets.UTF_8)
+                )
+            )
+            onStage("Esperando descarga directa en ${targetNode.displayName}...")
+
+            val verdict = withTimeoutOrNull(WATCH_CONFIRM_TIMEOUT_MS) { watchVerdict.await() }
+                ?: return@withContext Result.failure(
+                    IllegalStateException("Tiempo de espera agotado esperando descarga directa en ${targetNode.displayName}.")
+                )
+
+            if (verdict.startsWith("ERROR:")) {
+                return@withContext Result.failure(IllegalStateException(verdict.substringAfter("ERROR:")))
+            }
+
+            onProgress(100)
+            onStage("APK verificado en ${targetNode.displayName}.")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error disparando descarga HTTPS directa en el reloj: ${e.message}", e)
+            Result.failure(e)
+        } finally {
+            try {
+                messageClient.removeListener(statusListener)
+            } catch (_: Exception) {}
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

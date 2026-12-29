@@ -10,8 +10,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.example.opengluco.core.data.AppUpdateRepository
+import com.example.opengluco.core.model.AppReleaseInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -51,7 +56,70 @@ object WearApkInstaller {
     const val PATH_OTA_PING = "/opengluco_wear_ota_ping"
     const val PATH_OTA_META = "/opengluco_wear_ota_meta"
     const val PATH_OTA_APK = "/opengluco_wear_ota_apk"
+    const val PATH_OTA_DIRECT_URL = "/opengluco_wear_ota_direct_url"
     const val PATH_OTA_STATUS = "/opengluco_wear_ota_status"
+
+    private val updateRepository = AppUpdateRepository()
+
+    fun getCurrentVersionName(context: Context): String {
+        return try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
+        } catch (_: Exception) {
+            "1.0.0"
+        }
+    }
+
+    suspend fun checkLatestWatchRelease(context: Context): Result<AppReleaseInfo> {
+        return updateRepository.checkLatestRelease(
+            currentVersionName = getCurrentVersionName(context),
+            targetKeyword = "Wear"
+        )
+    }
+
+    /**
+     * Descarga el APK de Wear OS directamente desde GitHub Releases por HTTPS (Wi-Fi o puente de red
+     * nativo de Wear OS), verifica SHA-256 (si esta disponible) y firma oficial CN=OpenGluco,
+     * y lo promociona a opengluco_wear_incoming.apk listo para PackageInstaller.
+     */
+    suspend fun downloadAndVerifyDirectApk(
+        context: Context,
+        versionName: String,
+        apkUrl: String,
+        expectedSha256: String = "",
+        onProgress: (Int) -> Unit = {}
+    ): WearReceiveResult = withContext(Dispatchers.IO) {
+        if (apkUrl.isBlank() || !updateRepository.isAllowedGitHubUrl(apkUrl)) {
+            return@withContext WearReceiveResult.Error(
+                "INVALID_URL",
+                "Origen de descarga no autorizado para OpenGluco."
+            )
+        }
+
+        val tempFile = getIncomingTempApkFile(context)
+        if (tempFile.exists()) tempFile.delete()
+
+        val downloadRes = updateRepository.downloadApk(
+            apkUrl = apkUrl,
+            destinationFile = tempFile,
+            expectedSha256 = expectedSha256,
+            onProgress = onProgress
+        )
+        if (downloadRes.isFailure) {
+            tempFile.delete()
+            val msg = downloadRes.exceptionOrNull()?.message ?: "Sin conexión a GitHub Releases."
+            return@withContext WearReceiveResult.Error("DOWNLOAD_ERROR", msg)
+        }
+
+        val effectiveSha = expectedSha256.trim().ifBlank { updateRepository.calculateSha256(tempFile) }
+        val metaJson = JSONObject().apply {
+            put("versionName", versionName.ifBlank { "Nueva" })
+            put("sha256", effectiveSha)
+            put("sizeBytes", tempFile.length())
+        }.toString()
+        saveExpectedMetadata(context, metaJson)
+
+        verifyReceivedApkFile(context, tempFile)
+    }
 
     private val json = Json {
         ignoreUnknownKeys = true

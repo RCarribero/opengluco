@@ -68,7 +68,8 @@ import kotlinx.coroutines.launch
 private data class WatchOtaStatus(
     val versionName: String,
     val versionCode: Long,
-    val canInstall: Boolean
+    val canInstall: Boolean,
+    val supportsDirectHttps: Boolean = false
 )
 
 @Composable
@@ -104,7 +105,8 @@ fun WearUpdateDialog(
                             val ver = parts[0]
                             val code = parts[1].toLongOrNull() ?: 0L
                             val canInstall = parts[2].equals("true", ignoreCase = true)
-                            watchOtaStatus = WatchOtaStatus(ver, code, canInstall)
+                            val supportsDirectHttps = parts.getOrNull(3).equals("DIRECT_HTTPS", ignoreCase = true)
+                            watchOtaStatus = WatchOtaStatus(ver, code, canInstall, supportsDirectHttps)
                             watchNeedsPermission = !canInstall
                             pingFinished = true
                         }
@@ -329,8 +331,9 @@ fun WearUpdateDialog(
                                     when {
                                         status != null -> {
                                             val permText = if (status.canInstall) "OTA listo" else "Falta permiso ADB"
+                                            val modeTag = if (status.supportsDirectHttps) " · HTTPS directo" else ""
                                             Text(
-                                                text = "Instalado: v${status.versionName} · $permText",
+                                                text = "Instalado: v${status.versionName} · $permText$modeTag",
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = if (status.canInstall) colors.mint else colors.highAmber
@@ -421,10 +424,11 @@ fun WearUpdateDialog(
                                 }
                             } else {
                                 val canSend = targetNode != null && info != null && info.apkDownloadUrl.isNotBlank()
+                                val useDirectHttps = watchOtaStatus?.supportsDirectHttps == true
                                 ClinicalActionButtonRow(
                                     secondaryText = "Cerrar",
                                     onSecondaryClick = onDismiss,
-                                    primaryText = "Enviar al reloj",
+                                    primaryText = if (useDirectHttps) "Actualizar reloj" else "Enviar al reloj",
                                     primaryEnabled = canSend,
                                     primaryWeight = 1.35f,
                                     modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
@@ -434,18 +438,40 @@ fun WearUpdateDialog(
                                         errorMessage = null
                                         watchFeedback = null
                                         scope.launch {
-                                            val sendRes = WearApkUpdateSender.downloadAndSendToWatch(
-                                                context = context,
-                                                releaseInfo = info,
-                                                targetNode = targetNode,
-                                                onStage = { stageMessage = it },
-                                                onProgress = { progress = it }
-                                            )
+                                            val sendRes = if (useDirectHttps) {
+                                                val directRes = WearApkUpdateSender.triggerDirectWatchUpdate(
+                                                    context = context,
+                                                    releaseInfo = info,
+                                                    targetNode = targetNode,
+                                                    onStage = { stageMessage = it },
+                                                    onProgress = { progress = it }
+                                                )
+                                                if (directRes.isSuccess) {
+                                                    directRes
+                                                } else {
+                                                    stageMessage = "Descarga directa no disponible; usando envío por Bluetooth..."
+                                                    WearApkUpdateSender.downloadAndSendToWatch(
+                                                        context = context,
+                                                        releaseInfo = info,
+                                                        targetNode = targetNode,
+                                                        onStage = { stageMessage = it },
+                                                        onProgress = { progress = it }
+                                                    )
+                                                }
+                                            } else {
+                                                WearApkUpdateSender.downloadAndSendToWatch(
+                                                    context = context,
+                                                    releaseInfo = info,
+                                                    targetNode = targetNode,
+                                                    onStage = { stageMessage = it },
+                                                    onProgress = { progress = it }
+                                                )
+                                            }
                                             isTransferring = false
                                             sendRes.fold(
                                                 onSuccess = {
                                                     if (watchFeedback == null) {
-                                                        watchFeedback = "APK enviado a ${targetNode.displayName}. Revisa la notificación o abre OpenGluco en el reloj para pulsar Actualizar."
+                                                        watchFeedback = "APK listo en ${targetNode.displayName}. Revisa la notificación o abre OpenGluco en el reloj para pulsar Actualizar."
                                                     }
                                                 },
                                                 onFailure = { err ->

@@ -196,6 +196,16 @@ class DataCoherenceAndThemeTest {
             "WearApkUpdateSender must not blindly delay 500ms and force-close the channel",
             content.contains("delay(500L)")
         )
+        assertTrue(
+            "WearApkUpdateSender must support lightweight direct HTTPS trigger via PATH_OTA_DIRECT_URL",
+            content.contains("PATH_OTA_DIRECT_URL") && content.contains("triggerDirectWatchUpdate(")
+        )
+        val dialogFile = File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/WearUpdateDialog.kt")
+        val dialogContent = dialogFile.readText()
+        assertTrue(
+            "WearUpdateDialog must detect DIRECT_HTTPS capability and invoke triggerDirectWatchUpdate",
+            dialogContent.contains("DIRECT_HTTPS") && dialogContent.contains("triggerDirectWatchUpdate(")
+        )
     }
 
     @Test

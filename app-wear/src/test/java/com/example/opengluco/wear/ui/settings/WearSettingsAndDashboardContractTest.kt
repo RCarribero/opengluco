@@ -117,5 +117,34 @@ class WearSettingsAndDashboardContractTest {
             "app-wear must enable compressed DEX packaging for compact Bluetooth OTA transfer",
             gradleContent.contains("useLegacyPackaging = true")
         )
+
+        val settingsContent = java.io.File("src/main/java/com/example/opengluco/wear/ui/settings/WearSettingsScreen.kt").readText()
+        assertTrue(
+            "WearSettingsScreen must expose 'Buscar actualización' button",
+            settingsContent.contains("Buscar actualización") && settingsContent.contains("MODE_CHECK_AND_UPDATE")
+        )
+
+        val installerContent = java.io.File("src/main/java/com/example/opengluco/wear/updater/WearApkInstaller.kt").readText()
+        assertTrue(
+            "WearApkInstaller must support direct HTTPS download and verification",
+            installerContent.contains("downloadAndVerifyDirectApk(") && installerContent.contains("PATH_OTA_DIRECT_URL")
+        )
+
+        assertTrue(
+            "WearAuthMessageListenerService must advertise DIRECT_HTTPS and handle PATH_OTA_DIRECT_URL",
+            listenerContent.contains("DIRECT_HTTPS") && listenerContent.contains("PATH_OTA_DIRECT_URL")
+        )
+    }
+
+    @Test
+    fun testComplication_usesOpenGlucoTitleAndDynamicClinicalBarColor() {
+        val service = com.example.opengluco.wear.complication.GlucoseComplicationService.Companion
+        assertEquals("OpenGluco", service.COMPLICATION_TITLE)
+        assertEquals(service.COLOR_MUTED, service.resolveClinicalBarColorArgb(110.0, hasValidReading = false))
+        assertEquals(service.COLOR_URGENT_LOW, service.resolveClinicalBarColorArgb(55.0))
+        assertEquals(service.COLOR_LOW, service.resolveClinicalBarColorArgb(65.0))
+        assertEquals(service.COLOR_MINT, service.resolveClinicalBarColorArgb(115.0))
+        assertEquals(service.COLOR_HIGH, service.resolveClinicalBarColorArgb(210.0))
+        assertEquals(service.COLOR_VERY_HIGH, service.resolveClinicalBarColorArgb(260.0))
     }
 }

@@ -25,8 +25,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Proveedor de Complicaciones para esferas de reloj Wear OS (SHORT_TEXT, RANGED_VALUE y LONG_TEXT).
- * Muestra el nivel de glucosa, la flecha de tendencia y la hora exacta (24h HH:mm), refrescando
- * automaticamente en segundo plano cuando la lectura local supera los 90 segundos.
+ * Muestra el nivel de glucosa, la flecha de tendencia, la etiqueta "OpenGluco" (sin duplicar
+ * la hora de la esfera) y una barra de progreso teñida dinámicamente según el rango clínico actual.
  */
 class GlucoseComplicationService : ComplicationDataSourceService() {
 
@@ -44,13 +44,14 @@ class GlucoseComplicationService : ComplicationDataSourceService() {
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
         val icon = buildMonochromaticIcon()
+        val previewRamp = buildSolidColorRamp(COLOR_MINT)
         return when (type) {
             ComplicationType.SHORT_TEXT -> {
                 ShortTextComplicationData.Builder(
                     text = PlainComplicationText.Builder("112 →").build(),
-                    contentDescription = PlainComplicationText.Builder("Glucosa 112 mg/dL estable").build()
+                    contentDescription = PlainComplicationText.Builder("OpenGluco 112 mg/dL estable").build()
                 )
-                    .setTitle(PlainComplicationText.Builder("13:05").build())
+                    .setTitle(PlainComplicationText.Builder(COMPLICATION_TITLE).build())
                     .setMonochromaticImage(icon)
                     .build()
             }
@@ -59,20 +60,20 @@ class GlucoseComplicationService : ComplicationDataSourceService() {
                     value = 112f,
                     min = 40f,
                     max = 300f,
-                    contentDescription = PlainComplicationText.Builder("Glucosa 112 mg/dL estable").build()
+                    contentDescription = PlainComplicationText.Builder("OpenGluco 112 mg/dL estable").build()
                 )
                     .setText(PlainComplicationText.Builder("112 →").build())
-                    .setTitle(PlainComplicationText.Builder("13:05").build())
+                    .setTitle(PlainComplicationText.Builder(COMPLICATION_TITLE).build())
                     .setMonochromaticImage(icon)
-                    .setColorRamp(CLINICAL_COLOR_RAMP)
+                    .setColorRamp(previewRamp)
                     .build()
             }
             ComplicationType.LONG_TEXT -> {
                 LongTextComplicationData.Builder(
                     text = PlainComplicationText.Builder("112 mg/dL →").build(),
-                    contentDescription = PlainComplicationText.Builder("Glucosa 112 mg/dL en rango").build()
+                    contentDescription = PlainComplicationText.Builder("OpenGluco 112 mg/dL en rango").build()
                 )
-                    .setTitle(PlainComplicationText.Builder("En rango · 13:05").build())
+                    .setTitle(PlainComplicationText.Builder(COMPLICATION_TITLE).build())
                     .setMonochromaticImage(icon)
                     .build()
             }
@@ -111,8 +112,6 @@ class GlucoseComplicationService : ComplicationDataSourceService() {
                 trendSymbol.isNotEmpty() -> "$displayVal $trendSymbol"
                 else -> displayVal
             }
-            val timeFormatted = last?.getDisplayTime()?.takeIf { it.isNotBlank() && it != "--:--" }
-            val shortTitle = timeFormatted ?: "GLU"
             val mgdl = last?.numericValue ?: 0.0
 
             val statusLabel = when {
@@ -125,14 +124,21 @@ class GlucoseComplicationService : ComplicationDataSourceService() {
                 else -> "En rango"
             }
 
+            val barColorArgb = resolveClinicalBarColorArgb(
+                mgdl = mgdl,
+                lowThreshold = settings.lowThreshold.toDouble(),
+                highThreshold = settings.highThreshold.toDouble(),
+                hasValidReading = last != null && !isStale && mgdl > 0.0
+            )
+            val dynamicColorRamp = buildSolidColorRamp(barColorArgb)
+
             val longText = if (last != null) {
                 val arrowSuffix = if (trendSymbol.isNotEmpty()) " $trendSymbol" else ""
                 "$displayVal ${settings.unit.label}$arrowSuffix"
             } else {
                 "Sin lectura"
             }
-            val longTitle = if (timeFormatted != null) "$statusLabel · $timeFormatted" else statusLabel
-            val contentDesc = "Glucosa $longText, $longTitle"
+            val contentDesc = "$COMPLICATION_TITLE $longText, $statusLabel"
             val icon = buildMonochromaticIcon()
 
             val complicationData: ComplicationData? = when (request.complicationType) {
@@ -141,7 +147,7 @@ class GlucoseComplicationService : ComplicationDataSourceService() {
                         text = PlainComplicationText.Builder(shortText).build(),
                         contentDescription = PlainComplicationText.Builder(contentDesc).build()
                     )
-                        .setTitle(PlainComplicationText.Builder(shortTitle).build())
+                        .setTitle(PlainComplicationText.Builder(COMPLICATION_TITLE).build())
                         .setMonochromaticImage(icon)
                         .setTapAction(tapIntent)
                         .build()
@@ -154,9 +160,9 @@ class GlucoseComplicationService : ComplicationDataSourceService() {
                         contentDescription = PlainComplicationText.Builder(contentDesc).build()
                     )
                         .setText(PlainComplicationText.Builder(shortText).build())
-                        .setTitle(PlainComplicationText.Builder(shortTitle).build())
+                        .setTitle(PlainComplicationText.Builder(COMPLICATION_TITLE).build())
                         .setMonochromaticImage(icon)
-                        .setColorRamp(CLINICAL_COLOR_RAMP)
+                        .setColorRamp(dynamicColorRamp)
                         .setTapAction(tapIntent)
                         .build()
                 }
@@ -165,7 +171,7 @@ class GlucoseComplicationService : ComplicationDataSourceService() {
                         text = PlainComplicationText.Builder(longText).build(),
                         contentDescription = PlainComplicationText.Builder(contentDesc).build()
                     )
-                        .setTitle(PlainComplicationText.Builder(longTitle).build())
+                        .setTitle(PlainComplicationText.Builder(COMPLICATION_TITLE).build())
                         .setMonochromaticImage(icon)
                         .setTapAction(tapIntent)
                         .build()
@@ -184,14 +190,39 @@ class GlucoseComplicationService : ComplicationDataSourceService() {
     }
 
     companion object {
-        private val CLINICAL_COLOR_RAMP = ColorRamp(
-            colors = intArrayOf(
-                0xFFEF4444.toInt(), // Urgente bajo
-                0xFF4ADE80.toInt(), // En rango
-                0xFFFBBF24.toInt(), // Alto
-                0xFFFB923C.toInt()  // Muy alto
-            ),
-            interpolated = true
-        )
+        const val COMPLICATION_TITLE = "OpenGluco"
+
+        // Tokens clinicos oficiales de OpenGluco
+        val COLOR_MINT = 0xFF4ADE80.toInt()
+        val COLOR_LOW = 0xFFF87171.toInt()
+        val COLOR_URGENT_LOW = 0xFFEF4444.toInt()
+        val COLOR_HIGH = 0xFFFBBF24.toInt()
+        val COLOR_VERY_HIGH = 0xFFFB923C.toInt()
+        val COLOR_MUTED = 0xFF94A3B8.toInt()
+
+        internal fun resolveClinicalBarColorArgb(
+            mgdl: Double,
+            lowThreshold: Double = 70.0,
+            highThreshold: Double = 180.0,
+            hasValidReading: Boolean = true
+        ): Int {
+            return when {
+                !hasValidReading || mgdl <= 0.0 -> COLOR_MUTED
+                mgdl <= 55.0 -> COLOR_URGENT_LOW
+                mgdl < lowThreshold -> COLOR_LOW
+                mgdl >= 250.0 -> COLOR_VERY_HIGH
+                mgdl > highThreshold -> COLOR_HIGH
+                else -> COLOR_MINT
+            }
+        }
+
+        private fun buildSolidColorRamp(colorArgb: Int): ColorRamp {
+            // Dos entradas iguales con interpolated = false garantizan compatibilidad total
+            // en renderizadores de esferas Wear OS que esperan >= 2 stops en el degradado.
+            return ColorRamp(
+                colors = intArrayOf(colorArgb, colorArgb),
+                interpolated = false
+            )
+        }
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -71,6 +72,7 @@ fun WearSettingsScreen(
     val alarmRepository = remember { AlarmRepository(context) }
     val alarms by alarmRepository.alarmsFlow.collectAsState(initial = emptyList())
     val activeAlarmCount = alarms.count { it.enabled }
+    val installedVersion = remember { WearApkInstaller.getCurrentVersionName(context) }
     var pendingOtaVersion by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -146,12 +148,27 @@ fun WearSettingsScreen(
                         valueColor = ClinicalMint,
                         onClick = {
                             val promptIntent = Intent(context, WearUpdatePromptActivity::class.java).apply {
+                                putExtra(WearUpdatePromptActivity.EXTRA_MODE, WearUpdatePromptActivity.MODE_INSTALL_READY)
                                 putExtra(WearUpdatePromptActivity.EXTRA_VERSION_NAME, otaVer)
                             }
                             context.startActivity(promptIntent)
                         }
                     )
                 }
+            }
+
+            item {
+                CompactSettingsRow(
+                    title = "Buscar actualización",
+                    value = "v$installedVersion",
+                    valueColor = ClinicalArcticCyan,
+                    onClick = {
+                        val checkIntent = Intent(context, WearUpdatePromptActivity::class.java).apply {
+                            putExtra(WearUpdatePromptActivity.EXTRA_MODE, WearUpdatePromptActivity.MODE_CHECK_AND_UPDATE)
+                        }
+                        context.startActivity(checkIntent)
+                    }
+                )
             }
 
             // 1. PREFERENCIAS CLINICAS (Pills limpias)
@@ -326,20 +343,25 @@ private fun CompactSettingsRow(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = title,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
-                color = ClinicalTextPrimary
+                color = ClinicalTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = value,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = valueColor
+                color = valueColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

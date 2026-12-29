@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import org.json.JSONObject
 
 class WearAuthMessageListenerService : WearableListenerService() {
 
@@ -78,7 +79,7 @@ class WearAuthMessageListenerService : WearableListenerService() {
                     val versionName = pkgInfo.versionName ?: "unknown"
                     val versionCode = pkgInfo.longVersionCode
                     val canInstall = WearApkInstaller.canRequestPackageInstalls(applicationContext)
-                    val pongPayload = "PONG:$versionName:$versionCode:$canInstall"
+                    val pongPayload = "PONG:$versionName:$versionCode:$canInstall:DIRECT_HTTPS"
                     Wearable.getMessageClient(applicationContext).sendMessage(
                         sourceNodeId,
                         WearApkInstaller.PATH_OTA_STATUS,
@@ -86,6 +87,15 @@ class WearAuthMessageListenerService : WearableListenerService() {
                     )
                 } catch (e: Exception) {
                     Log.w(TAG, "Error respondiendo ping OTA Wear: ${e.message}")
+                }
+            }
+            WearApkInstaller.PATH_OTA_DIRECT_URL -> {
+                val sourceNodeId = messageEvent.sourceNodeId
+                val rawJson = String(messageEvent.data, Charsets.UTF_8)
+                if (rawJson.isNotBlank()) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        handleDirectHttpsUpdateTrigger(sourceNodeId, rawJson)
+                    }
                 }
             }
             WearApkInstaller.PATH_OTA_META -> {
@@ -223,6 +233,87 @@ class WearAuthMessageListenerService : WearableListenerService() {
                 sourceNodeId,
                 WearApkInstaller.PATH_OTA_STATUS,
                 "ERROR:${e.message ?: "Error verificando APK"}".toByteArray(Charsets.UTF_8)
+            )
+        } finally {
+            try {
+                if (wakeLock?.isHeld == true) wakeLock.release()
+            } catch (_: Exception) {}
+        }
+    }
+
+    private suspend fun handleDirectHttpsUpdateTrigger(sourceNodeId: String, rawJson: String) {
+        val messageClient = Wearable.getMessageClient(applicationContext)
+        val powerManager = applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val wakeLock = try {
+            powerManager?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenGluco:WearOtaDirectHttps")?.apply {
+                acquire(180_000L)
+            }
+        } catch (_: Exception) {
+            null
+        }
+
+        try {
+            val payload = JSONObject(rawJson)
+            val versionName = payload.optString("versionName", "").trim()
+            val apkUrl = payload.optString("apkDownloadUrl", "").trim()
+            val expectedSha256 = payload.optString("sha256", "").trim()
+
+            var lastSentPct = -15
+            val result = WearApkInstaller.downloadAndVerifyDirectApk(
+                context = applicationContext,
+                versionName = versionName,
+                apkUrl = apkUrl,
+                expectedSha256 = expectedSha256,
+                onProgress = { pct ->
+                    if (pct >= lastSentPct + 15 || pct == 100) {
+                        lastSentPct = pct
+                        messageClient.sendMessage(
+                            sourceNodeId,
+                            WearApkInstaller.PATH_OTA_STATUS,
+                            "PROGRESS:$pct".toByteArray(Charsets.UTF_8)
+                        )
+                    }
+                }
+            )
+
+            when (result) {
+                is WearReceiveResult.Ready -> {
+                    val statusPayload = if (result.canInstall) {
+                        "READY:${result.versionName}"
+                    } else {
+                        "NEEDS_PERMISSION:${result.versionName}"
+                    }
+                    messageClient.sendMessage(
+                        sourceNodeId,
+                        WearApkInstaller.PATH_OTA_STATUS,
+                        statusPayload.toByteArray(Charsets.UTF_8)
+                    )
+                    try {
+                        val promptIntent = Intent(applicationContext, WearUpdatePromptActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            putExtra(WearUpdatePromptActivity.EXTRA_MODE, WearUpdatePromptActivity.MODE_INSTALL_READY)
+                            putExtra(WearUpdatePromptActivity.EXTRA_VERSION_NAME, result.versionName)
+                        }
+                        applicationContext.startActivity(promptIntent)
+                    } catch (e: Exception) {
+                        Log.i(TAG, "Prompt de actualizacion disponible en notificacion y pantalla principal del reloj: ${e.message}")
+                    }
+                }
+                is WearReceiveResult.Error -> {
+                    Log.e(TAG, "Fallo en descarga directa HTTPS en Wear: ${result.code} - ${result.message}")
+                    messageClient.sendMessage(
+                        sourceNodeId,
+                        WearApkInstaller.PATH_OTA_STATUS,
+                        "ERROR:${result.message}".toByteArray(Charsets.UTF_8)
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error procesando disparo OTA directo en Wear: ${e.message}", e)
+            messageClient.sendMessage(
+                sourceNodeId,
+                WearApkInstaller.PATH_OTA_STATUS,
+                "ERROR:${e.message ?: "Error al descargar en el reloj"}".toByteArray(Charsets.UTF_8)
             )
         } finally {
             try {
