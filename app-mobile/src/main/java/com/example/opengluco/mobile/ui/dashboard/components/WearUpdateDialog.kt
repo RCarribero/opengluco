@@ -141,7 +141,11 @@ fun WearUpdateDialog(
         if (targetNode != null) {
             scope.launch {
                 WearApkUpdateSender.pingWatchNode(context, targetNode.id)
-                delay(2200L)
+                delay(1800L)
+                if (watchOtaStatus == null) {
+                    WearApkUpdateSender.pingWatchNode(context, targetNode.id)
+                    delay(2200L)
+                }
                 pingFinished = true
             }
         } else {
@@ -337,7 +341,7 @@ fun WearUpdateDialog(
                                         }
                                         else -> {
                                             Text(
-                                                text = "Sin respuesta OTA. Si el reloj tiene una versión anterior a v1.4.2, instálala una primera vez por ADB.",
+                                                text = "Sin respuesta OTA. Si el reloj tiene una versión anterior a v1.4.7, instálala una primera vez por ADB.",
                                                 fontSize = 11.5.sp,
                                                 color = colors.highAmber,
                                                 lineHeight = 15.sp

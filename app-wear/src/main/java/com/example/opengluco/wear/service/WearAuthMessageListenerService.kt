@@ -110,7 +110,7 @@ class WearAuthMessageListenerService : WearableListenerService() {
             val powerManager = applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
             val wakeLock = try {
                 powerManager?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenGluco:WearOtaReceive")?.apply {
-                    acquire(120_000L)
+                    acquire(360_000L)
                 }
             } catch (_: Exception) {
                 null

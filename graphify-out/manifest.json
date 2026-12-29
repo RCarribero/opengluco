@@ -1,8 +1,8 @@
 {
   "app-auto/build.gradle.kts": {
-    "mtime": 1798544848.1843803,
-    "seen": 1798544944.4592884,
-    "ast_hash": "3e7580c84ff3e3507ce3f25e095eb087",
+    "mtime": 1798545533.8150737,
+    "seen": 1798545638.8457608,
+    "ast_hash": "d7d8b0f947155692108aa951a1433b91",
     "semantic_hash": ""
   },
   "app-auto/src/main/java/com/example/opengluco/auto/GlucoseCarAppService.kt": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "app-mobile/build.gradle.kts": {
-    "mtime": 1798544848.154533,
-    "seen": 1798544944.4592884,
-    "ast_hash": "3b5bef482a239a8d8544485ffcebbf13",
+    "mtime": 1798545533.7635741,
+    "seen": 1798545638.8457608,
+    "ast_hash": "87364f254fc8b229dfeef751d1032afc",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/MainActivity.kt": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "app-wear/build.gradle.kts": {
-    "mtime": 1798544848.1696737,
-    "seen": 1798544944.4592884,
-    "ast_hash": "282eb4a29c240c0415dd64e57ae0f691",
+    "mtime": 1798545533.7879124,
+    "seen": 1798545638.8457608,
+    "ast_hash": "4a956e45106c03cc6bfab0b2d3857970",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/MainActivity.kt": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/service/WearAuthMessageListenerService.kt": {
-    "mtime": 1798404491.2119064,
-    "seen": 1798404837.8838918,
-    "ast_hash": "d2dcde85827f2df1ab27b4bd37bc374e",
+    "mtime": 1798545533.6721168,
+    "seen": 1798545638.8457608,
+    "ast_hash": "48183aab3b6be98589185f1a2dbf7934",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/service/WearBluetoothRfcommService.kt": {
@@ -990,9 +990,9 @@
     "semantic_hash": ""
   },
   "app-mobile/src/test/java/com/example/opengluco/mobile/DataCoherenceAndThemeTest.kt": {
-    "mtime": 1798543120.5188088,
-    "seen": 1798543161.664504,
-    "ast_hash": "f61a77396acb2a32933616c9920ea270",
+    "mtime": 1798545533.7437937,
+    "seen": 1798545638.8457608,
+    "ast_hash": "7c1dd735cc219a5414222c49c78004b8",
     "semantic_hash": ""
   },
   "app-mobile/src/main/res/raw/alarm_discrete.wav": {
@@ -1098,15 +1098,15 @@
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/dashboard/components/WearUpdateDialog.kt": {
-    "mtime": 1798541168.1709685,
-    "seen": 1798541409.2810838,
-    "ast_hash": "1ad40d59d9256dc09fdec90e105a6632",
+    "mtime": 1798545539.017037,
+    "seen": 1798545638.8457608,
+    "ast_hash": "8fd8c72d0755b495b1d17896a3271453",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/updater/WearApkUpdateSender.kt": {
-    "mtime": 1798404491.1513114,
-    "seen": 1798404837.8838918,
-    "ast_hash": "b5220f948f9675cd21dc6c27a6b4cf41",
+    "mtime": 1798545533.697874,
+    "seen": 1798545638.8457608,
+    "ast_hash": "686cab6abeea99abe54210b59870f449",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/updater/WearApkInstallResultReceiver.kt": {

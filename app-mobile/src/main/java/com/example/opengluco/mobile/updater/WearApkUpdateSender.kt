@@ -140,6 +140,8 @@ object WearApkUpdateSender {
                     }
                     out.flush()
                 }
+                // Margen breve para que el reloj drene los ultimos bytes del buffer antes de cerrar el canal
+                delay(500L)
             } finally {
                 try {
                     awaitTask(channelClient.close(channel))

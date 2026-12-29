@@ -152,6 +152,29 @@ class DataCoherenceAndThemeTest {
     }
 
     @Test
+    fun testWearableListenerManifests_doNotUseInvalidBindListenerPermission() {
+        val mobileManifest = File("src/main/AndroidManifest.xml").readText()
+        val wearManifest = File("../app-wear/src/main/AndroidManifest.xml").readText()
+
+        assertFalse(
+            "app-mobile AndroidManifest must not declare nonexistent BIND_LISTENER_INTENT permission",
+            mobileManifest.contains("BIND_LISTENER_INTENT")
+        )
+        assertFalse(
+            "app-wear AndroidManifest must not declare nonexistent BIND_LISTENER_INTENT permission",
+            wearManifest.contains("BIND_LISTENER_INTENT")
+        )
+        assertTrue(
+            "app-wear AndroidManifest must declare CHANNEL_EVENT for OTA APK transfer",
+            wearManifest.contains("com.google.android.gms.wearable.CHANNEL_EVENT")
+        )
+        assertTrue(
+            "app-wear AndroidManifest must declare MESSAGE_RECEIVED for OTA ping/meta",
+            wearManifest.contains("com.google.android.gms.wearable.MESSAGE_RECEIVED")
+        )
+    }
+
+    @Test
     fun testDialogsAndPopups_noGenericAiPhrases() {
         val dashboardFile = File("src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt")
         val dashboardContent = dashboardFile.readText()
