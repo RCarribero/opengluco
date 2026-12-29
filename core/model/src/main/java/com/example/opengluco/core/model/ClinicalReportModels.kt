@@ -72,14 +72,14 @@ data class SensorExpirationAlert(
 
 enum class ReportTimeBlock(val label: String, val startHour: Int, val endHour: Int) {
     NIGHT("Madrugada (00:00 - 06:00)", 0, 5),
-    MORNING("Manana (06:00 - 12:00)", 6, 11),
+    MORNING("Mañana (06:00 - 12:00)", 6, 11),
     AFTERNOON("Tarde (12:00 - 18:00)", 12, 17),
     EVENING("Noche (18:00 - 24:00)", 18, 23);
 
     val displayName: String
         get() = when (this) {
             NIGHT -> "Madrugada"
-            MORNING -> "Manana"
+            MORNING -> "Mañana"
             AFTERNOON -> "Tarde"
             EVENING -> "Noche"
         }
@@ -148,11 +148,13 @@ data class DailyGraphReport(
 data class EstimatedA1cReport(
     val periodDays: Int,
     val meanGlucoseMgDl: Double,
-    val gmiPercent: Double, // Bergenstal formula: 3.31 + 0.02392 * mean
+    val gmiPercent: Double, // Bergenstal formula (2018): 3.31 + 0.02392 * mean
     val gmiMmolMol: Double, // 12.71 + 4.70587 * mean_mmol
     val dataSufficiencyDays: Int,
     val isSufficient: Boolean, // Requiere >= 14 dias con >= 70% cobertura
-    val disclaimerText: String
+    val disclaimerText: String,
+    val adagPercent: Double = 0.0, // ADAG formula (Nathan et al., 2008): (mean + 46.7) / 28.7
+    val adagMmolMol: Double = 0.0 // IFCC: 10.929 * (adagPercent - 2.15)
 )
 
 data class SensorUsageReport(

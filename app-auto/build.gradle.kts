@@ -36,8 +36,8 @@ android {
         applicationId = "com.example.opengluco.auto"
         minSdk = 29
         targetSdk = 34
-        versionCode = 28
-        versionName = "1.4.5"
+        versionCode = 29
+        versionName = "1.4.6"
     }
 
     buildTypes {

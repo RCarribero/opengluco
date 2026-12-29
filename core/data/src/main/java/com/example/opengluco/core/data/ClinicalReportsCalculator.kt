@@ -575,7 +575,7 @@ object ClinicalReportsCalculator {
     }
 
     /**
-     * 6. Estimated A1c / GMI (Formula Clinica de Bergenstal et al. 2018)
+     * 6. Estimated A1c / GMI (Bergenstal et al. 2018) y eA1c (ADAG, Nathan et al. 2008)
      */
     fun calculateEstimatedA1c(
         readings: List<GlucoseMeasurement>,
@@ -583,7 +583,17 @@ object ClinicalReportsCalculator {
     ): EstimatedA1cReport {
         val valid = filterReadingsByPeriod(readings, periodDays)
         if (valid.isEmpty()) {
-            return EstimatedA1cReport(periodDays, 0.0, 0.0, 0.0, 0, false, GMI_LEGAL_DISCLAIMER)
+            return EstimatedA1cReport(
+                periodDays = periodDays,
+                meanGlucoseMgDl = 0.0,
+                gmiPercent = 0.0,
+                gmiMmolMol = 0.0,
+                dataSufficiencyDays = 0,
+                isSufficient = false,
+                disclaimerText = GMI_LEGAL_DISCLAIMER,
+                adagPercent = 0.0,
+                adagMmolMol = 0.0
+            )
         }
 
         val meanMgDl = valid.map { it.numericValue }.average()
@@ -594,6 +604,12 @@ object ClinicalReportsCalculator {
         // GMI (mmol/mol) = 12.71 + 4.70587 * [mean glucose mmol/L]
         val gmiPercent = 3.31 + (0.02392 * meanMgDl)
         val gmiMmolMol = 12.71 + (4.70587 * meanMmolL)
+
+        // Formula ADAG (Nathan et al., Diabetes Care 2008 - referencia clasica eA1c):
+        // eA1c (%) = ([mean glucose mg/dL] + 46.7) / 28.7
+        // eA1c (mmol/mol IFCC) = 10.929 * (eA1c (%) - 2.15)
+        val adagPercent = (meanMgDl + 46.7) / 28.7
+        val adagMmolMol = (10.929 * (adagPercent - 2.15)).coerceAtLeast(0.0)
 
         // El resumen estandar requiere al menos 14 dias con datos y un 70% de cobertura estimada.
         val quality = calculateDataQuality(readings, periodDays)
@@ -607,7 +623,9 @@ object ClinicalReportsCalculator {
             gmiMmolMol = roundDec(gmiMmolMol, 1),
             dataSufficiencyDays = distinctDays,
             isSufficient = isSufficient,
-            disclaimerText = GMI_LEGAL_DISCLAIMER
+            disclaimerText = GMI_LEGAL_DISCLAIMER,
+            adagPercent = roundDec(adagPercent, 1),
+            adagMmolMol = roundDec(adagMmolMol, 1)
         )
     }
 

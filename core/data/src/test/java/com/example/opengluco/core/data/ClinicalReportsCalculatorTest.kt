@@ -67,13 +67,31 @@ class ClinicalReportsCalculatorTest {
     fun testEstimatedA1cBergenstalFormulaAndLegalDisclaimer() {
         // Media = 150.0 mg/dL
         // GMI = 3.31 + 0.02392 * 150 = 3.31 + 3.588 = 6.898 -> 6.9%
+        // ADAG = (150 + 46.7) / 28.7 = 6.853 -> 6.9%
         val readings = List(100) { createReading(150.0, 8, it % 60, it / 20) }
         val report = ClinicalReportsCalculator.calculateEstimatedA1c(readings, 14)
 
         assertEquals(150.0, report.meanGlucoseMgDl, 0.5)
         assertEquals(6.9, report.gmiPercent, 0.1)
+        assertEquals(6.9, report.adagPercent, 0.1)
         assertTrue("Must include MDDS legal disclaimer", report.disclaimerText.contains("FDA MDDS / MDR UE 2017/745"))
         assertTrue("Must state it is not HbA1c lab test", report.disclaimerText.contains("NO es un analisis clinico de laboratorio"))
+    }
+
+    @Test
+    fun testEstimatedA1cAtLowMeanGlucose_computesBothGmiAndAdagAccurately() {
+        // Media = 123.0 mg/dL:
+        // GMI (Bergenstal 2018) = 3.31 + 0.02392 * 123 = 6.252 -> 6.3% (~44.8 -> 45 mmol/mol)
+        // eA1c (ADAG, Nathan 2008) = (123 + 46.7) / 28.7 = 5.913 -> 5.9% (~41.1 -> 41 mmol/mol)
+        val readings = List(100) { createReading(123.0, 9, it % 60, it / 20) }
+        val report = ClinicalReportsCalculator.calculateEstimatedA1c(readings, 30)
+
+        assertEquals(123.0, report.meanGlucoseMgDl, 0.1)
+        assertEquals(6.3, report.gmiPercent, 0.05)
+        assertEquals(44.8, report.gmiMmolMol, 0.2)
+        assertEquals(5.9, report.adagPercent, 0.05)
+        assertEquals(41.1, report.adagMmolMol, 0.2)
+        assertEquals("Mañana", com.example.opengluco.core.model.ReportTimeBlock.MORNING.displayName)
     }
 
     @Test

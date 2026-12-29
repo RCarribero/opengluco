@@ -109,6 +109,12 @@ fun ReportsHubScreen(
 
     val daysOptions = remember { listOf(1, 7, 14, 30, 90) }
     var selectedDays by remember { mutableIntStateOf(1) }
+    val reportPrefs = remember(context) {
+        context.getSharedPreferences("opengluco_report_prefs", android.content.Context.MODE_PRIVATE)
+    }
+    var useAdagFormula by remember {
+        mutableStateOf(reportPrefs.getBoolean("prefer_adag_a1c", true))
+    }
 
     val tirReport by produceState(
         initialValue = remember(selectedDays) { ClinicalReportsCalculator.calculateTimeInRange(effectiveHistoricalReadings, selectedDays) },
@@ -594,20 +600,70 @@ fun ReportsHubScreen(
                     }
                 }
 
-                // 5. HbA1c Estimada (GMI)
+                // 5. HbA1c Estimada (Selector GMI Bergenstal / eA1c ADAG)
                 item {
+                    val primaryPercent = if (useAdagFormula) a1cReport.adagPercent else a1cReport.gmiPercent
+                    val primaryMmolMol = if (useAdagFormula) a1cReport.adagMmolMol else a1cReport.gmiMmolMol
+                    val secondaryLabel = if (useAdagFormula) "GMI (Bergenstal)" else "eA1c (ADAG)"
+                    val secondaryPercent = if (useAdagFormula) a1cReport.gmiPercent else a1cReport.adagPercent
+                    val secondaryMmolMol = if (useAdagFormula) a1cReport.gmiMmolMol else a1cReport.adagMmolMol
+
                     ReportUnifiedSection(
-                        overline = "HBA1C ESTIMADA (GMI)",
-                        subtitle = "Indicador de gestión de glucosa (Bergenstal et al.)",
-                        infoTitle = "Criterio Clínico: Indicador GMI",
-                        infoDescription = "Aproximación matemática a la hemoglobina glicosilada de laboratorio calculada sobre la glucosa media del sensor continuo (Bergenstal et al., 2018). Requiere un periodo representativo para mayor fiabilidad."
+                        overline = if (useAdagFormula) "HBA1C ESTIMADA (ADAG)" else "HBA1C ESTIMADA (GMI)",
+                        subtitle = if (useAdagFormula) {
+                            "Ecuación clásica ADAG (Nathan et al., 2008)"
+                        } else {
+                            "Indicador de gestión de glucosa (Bergenstal et al., 2018)"
+                        },
+                        infoTitle = "Criterio Clínico: GMI vs eA1c (ADAG)",
+                        infoDescription = "GMI (Bergenstal, 2018) es el estándar clínico actual para sensores CGM y el informe AGP, aunque tiende a sobreestimar ligeramente por debajo de 6.0%. ADAG (Nathan, 2008) es la ecuación clásica de eA1c con menor sesgo al alza en glucosas medias bajas (100–130 mg/dL). Ninguna sustituye a la HbA1c de laboratorio."
                     ) {
+                        // Selector compacto de formula (GMI / eA1c ADAG) persistido en local
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        ) {
+                            listOf(
+                                true to "eA1c (ADAG)",
+                                false to "GMI (Bergenstal)"
+                            ).forEach { (isAdagOption, label) ->
+                                val isSelected = useAdagFormula == isAdagOption
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(
+                                            if (isSelected) colors.mint.copy(alpha = if (colors.isDark) 0.18f else 0.14f)
+                                            else colors.surfaceSubtle
+                                        )
+                                        .border(
+                                            if (isSelected) 1.2.dp else 1.dp,
+                                            if (isSelected) colors.mint.copy(alpha = 0.72f) else colors.hairlineDivider,
+                                            RoundedCornerShape(50)
+                                        )
+                                        .clickable {
+                                            useAdagFormula = isAdagOption
+                                            reportPrefs.edit().putBoolean("prefer_adag_a1c", isAdagOption).apply()
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 11.5.sp,
+                                        color = if (isSelected) colors.mint else colors.textSecondary
+                                    )
+                                }
+                            }
+                        }
+
                         Row(
                             verticalAlignment = Alignment.Bottom,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = String.format(Locale.US, "%.1f", a1cReport.gmiPercent),
+                                text = String.format(Locale.US, "%.1f", primaryPercent),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 30.sp,
                                 color = colors.mint
@@ -621,18 +677,25 @@ fun ReportsHubScreen(
                             )
                             Spacer(modifier = Modifier.width(14.dp))
                             Text(
-                                text = "${a1cReport.gmiMmolMol.roundToInt()} mmol/mol (IFCC)",
+                                text = "${primaryMmolMol.roundToInt()} mmol/mol (IFCC)",
                                 fontSize = 12.5.sp,
                                 color = colors.textSecondary,
                                 modifier = Modifier.padding(bottom = 6.dp)
                             )
                         }
 
+                        Text(
+                            text = "$secondaryLabel: ${String.format(Locale.US, "%.1f", secondaryPercent)}% (${secondaryMmolMol.roundToInt()} mmol/mol)",
+                            fontSize = 11.5.sp,
+                            color = colors.textMuted,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
                             text = if (a1cReport.isSufficient) {
-                                "La muestra cumple la referencia de calidad para interpretar el GMI."
+                                "La muestra cumple la referencia de calidad para interpretar esta estimación."
                             } else {
                                 "Muestra parcial; consulta Calidad de datos en Ajustes para más contexto."
                             },
