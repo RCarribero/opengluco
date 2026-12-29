@@ -18,6 +18,7 @@ import com.example.opengluco.core.data.OpenGlucoRepository
 import com.example.opengluco.core.data.UserPreferencesRepository
 import com.example.opengluco.wear.notification.WearAlarmNotificationHelper
 import com.example.opengluco.wear.service.WearBluetoothRfcommService
+import com.example.opengluco.wear.service.WearSurfaceUpdater
 import com.example.opengluco.wear.ui.auth.WearLoginScreen
 import com.example.opengluco.wear.ui.auth.WearLoginViewModel
 import com.example.opengluco.wear.ui.auth.WearQrLoginScreen
@@ -46,12 +47,16 @@ class MainActivity : ComponentActivity() {
 
         checkAndRequestPermissions()
         requestAlarmsSyncFromMobile()
+        WearSurfaceUpdater.ensurePeriodicSyncScheduled(applicationContext)
 
         setContent {
             LibreWearTheme {
                 WearAppNavigation(
                     repository = repository,
-                    preferencesRepository = preferencesRepository
+                    preferencesRepository = preferencesRepository,
+                    onMeasurementUpdated = {
+                        WearSurfaceUpdater.requestAllSurfaceUpdates(applicationContext)
+                    }
                 )
             }
         }
@@ -105,7 +110,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun WearAppNavigation(
     repository: OpenGlucoRepository,
-    preferencesRepository: UserPreferencesRepository
+    preferencesRepository: UserPreferencesRepository,
+    onMeasurementUpdated: () -> Unit = {}
 ) {
     val navController = rememberSwipeDismissableNavController()
 
@@ -115,7 +121,7 @@ fun WearAppNavigation(
     ) {
         composable("dashboard") {
             val viewModel: WearDashboardViewModel = viewModel {
-                WearDashboardViewModel(repository, preferencesRepository)
+                WearDashboardViewModel(repository, preferencesRepository, onMeasurementUpdated)
             }
             WearDashboardScreen(
                 viewModel = viewModel,

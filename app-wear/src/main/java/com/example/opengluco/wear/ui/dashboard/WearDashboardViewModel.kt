@@ -38,7 +38,8 @@ sealed interface WearDashboardUiState {
 
 class WearDashboardViewModel(
     private val repository: OpenGlucoRepository,
-    private val preferencesRepository: UserPreferencesRepository
+    private val preferencesRepository: UserPreferencesRepository,
+    private val onMeasurementUpdated: () -> Unit = {}
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<WearDashboardUiState>(getInitialUiState())
@@ -364,6 +365,7 @@ class WearDashboardViewModel(
                 trend = it.trendArrow ?: 3,
                 timestamp = it.timestamp ?: ""
             )
+            onMeasurementUpdated()
         }
 
         val isSensorActive = activeSensor != null && (activeSensor.getRemainingDays() ?: 0) > 0 && activeSensor.isSensorActive != false

@@ -4,10 +4,25 @@
     android:height="200dp"
     android:viewportWidth="200"
     android:viewportHeight="200">
+    <!-- Fondo circular OLED #000000 -->
     <path
-        android:fillColor="#1E1E1E"
+        android:fillColor="#000000"
         android:pathData="M100,0 A100,100 0 1,1 99.9,0 Z" />
+    <!-- Aro clinico sutil -->
     <path
-        android:fillColor="#00E676"
-        android:pathData="M100,60 L140,100 L100,140 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#224ADE80"
+        android:strokeWidth="6"
+        android:pathData="M100,12 A88,88 0 1,1 99.9,12 Z" />
+    <!-- Curva de tendencia y gota clinica verde menta -->
+    <path
+        android:fillColor="#4ADE80"
+        android:pathData="M100,48 C100,48 72,79 72,99 C72,114.5 84.5,127 100,127 C115.5,127 128,114.5 128,99 C128,79 100,48 100,48 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M86,104 L95,95 L103,103 L114,90 L119,94 L103,112 L95,104 L90,109 Z" />
+    <!-- Pildora inferior de accion -->
+    <path
+        android:fillColor="#161B24"
+        android:pathData="M72,146 L128,146 A12,12 0 0,1 128,170 L72,170 A12,12 0 0,1 72,146 Z" />
 </vector>

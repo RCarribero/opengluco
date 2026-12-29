@@ -60,4 +60,36 @@ class WearSettingsAndDashboardContractTest {
         assertFalse(WearLegalTexts.GDPR_CONTENT.contains("TODO"))
         assertFalse(WearLegalTexts.DELETE_CONFIRM_BODY.contains("TODO"))
     }
+
+    @Test
+    fun testWearManifest_complicationAndTileContractsAreValid() {
+        val manifestFile = java.io.File("src/main/AndroidManifest.xml")
+        val content = manifestFile.readText()
+
+        // Accion oficial obligatoria para que Wear OS muestre la complicacion en el selector de esferas
+        assertTrue(
+            "GlucoseComplicationService must declare ACTION_COMPLICATION_UPDATE_REQUEST",
+            content.contains("android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST")
+        )
+        assertFalse(
+            "Must not use nonexistent BIND_COMPLICATION_DATA_SOURCE action",
+            content.contains("BIND_COMPLICATION_DATA_SOURCE")
+        )
+        assertTrue(
+            "Complication must support SHORT_TEXT, RANGED_VALUE and LONG_TEXT",
+            content.contains("SHORT_TEXT,RANGED_VALUE,LONG_TEXT")
+        )
+        assertTrue(
+            "Complication must declare icon drawable for watch face picker",
+            content.contains("android:icon=\"@drawable/ic_complication_glucose\"")
+        )
+        assertTrue(
+            "GlucoseTileService must declare BIND_TILE_PROVIDER action",
+            content.contains("androidx.wear.tiles.action.BIND_TILE_PROVIDER")
+        )
+        assertFalse(
+            "Must not declare nonexistent BIND_LISTENER_INTENT permission",
+            content.contains("BIND_LISTENER_INTENT")
+        )
+    }
 }

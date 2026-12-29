@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">OpenGluco Wear</string>
+    <string name="tile_description">Nivel de glucosa y tendencia en tiempo real</string>
 </resources>

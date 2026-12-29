@@ -57,6 +57,9 @@ class WearGlucoseSyncWorker(
                     timestamp = it.timestamp ?: ""
                 )
 
+                // Actualizar Complicaciones activas en la esfera y el Mosaico (Tile)
+                WearSurfaceUpdater.requestAllSurfaceUpdates(context)
+
                 // Evaluacion de alarmas con el nuevo sistema multi-nivel (inhibido si es obsoleta o sin sensor activo)
                 if (!isStale && settings.hapticAlertsEnabled) {
                     val alarmRepo = AlarmRepository(context)

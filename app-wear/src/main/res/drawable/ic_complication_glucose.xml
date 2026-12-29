@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Gota clinica monocromatica limpia para complicaciones de Wear OS -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,2.5C12,2.5 5.5,9.6 5.5,14.5C5.5,18.09 8.41,21 12,21C15.59,21 18.5,18.09 18.5,14.5C18.5,9.6 12,2.5 12,2.5ZM12,19C9.52,19 7.5,16.98 7.5,14.5C7.5,12.14 9.75,8.74 12,5.74C14.25,8.74 16.5,12.14 16.5,14.5C16.5,16.98 14.48,19 12,19Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.2,14.8L11.6,13.4L12.8,14.6L14.8,12.3L15.8,13.2L12.9,16.6L11.6,15.3L11.1,15.8Z" />
+</vector>

@@ -1,8 +1,8 @@
 {
   "app-auto/build.gradle.kts": {
-    "mtime": 1798545533.8150737,
-    "seen": 1798545638.8457608,
-    "ast_hash": "d7d8b0f947155692108aa951a1433b91",
+    "mtime": 1798546723.7124324,
+    "seen": 1798546791.210855,
+    "ast_hash": "5055d683f23c56e2ec9a501cc46e3585",
     "semantic_hash": ""
   },
   "app-auto/src/main/java/com/example/opengluco/auto/GlucoseCarAppService.kt": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "app-mobile/build.gradle.kts": {
-    "mtime": 1798545533.7635741,
-    "seen": 1798545638.8457608,
-    "ast_hash": "87364f254fc8b229dfeef751d1032afc",
+    "mtime": 1798546723.6718574,
+    "seen": 1798546791.210855,
+    "ast_hash": "93269a82796617488116a75308875ef2",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/MainActivity.kt": {
@@ -204,21 +204,21 @@
     "semantic_hash": ""
   },
   "app-wear/build.gradle.kts": {
-    "mtime": 1798545533.7879124,
-    "seen": 1798545638.8457608,
-    "ast_hash": "4a956e45106c03cc6bfab0b2d3857970",
+    "mtime": 1798546723.6935785,
+    "seen": 1798546791.210855,
+    "ast_hash": "343b0e46352cee70a820d1f3be3b09ec",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/MainActivity.kt": {
-    "mtime": 1798395413.3861861,
-    "seen": 1798402033.1623287,
-    "ast_hash": "7dae189e3cd1c3922b9dadd250afe00a",
+    "mtime": 1798546572.7440462,
+    "seen": 1798546629.844256,
+    "ast_hash": "51c98fa79cb00d2977d27f8882acebdf",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/complication/GlucoseComplicationService.kt": {
-    "mtime": 1798395413.3871891,
-    "seen": 1798402033.1623287,
-    "ast_hash": "40cd8b206cfd678c4e997b0fc496eee6",
+    "mtime": 1798546572.626545,
+    "seen": 1798546629.844256,
+    "ast_hash": "0638e287c1955807e45e5eb72fa042b6",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/notification/WearAlarmNotificationHelper.kt": {
@@ -240,15 +240,15 @@
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/service/WearGlucoseSyncWorker.kt": {
-    "mtime": 1798395413.3891914,
-    "seen": 1798402033.1623287,
-    "ast_hash": "d3d7a9d55cc44b42d123b1da7b1ec673",
+    "mtime": 1798546572.6916683,
+    "seen": 1798546629.844256,
+    "ast_hash": "a4b711b9bdfc6aed3a450741addcba90",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/tile/GlucoseTileService.kt": {
-    "mtime": 1798395413.3891914,
-    "seen": 1798402033.1623287,
-    "ast_hash": "c9b36b420495aa7bcc226a69338d9848",
+    "mtime": 1798546572.6546166,
+    "seen": 1798546629.844256,
+    "ast_hash": "5e7f4a71111ef752c4f2dcd5256bbabc",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/ui/auth/WearLoginScreen.kt": {
@@ -276,9 +276,9 @@
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/WearDashboardViewModel.kt": {
-    "mtime": 1798403895.6447887,
-    "seen": 1798404026.7320044,
-    "ast_hash": "188f3b78ea2ca3d1e7b13e985bff6bdd",
+    "mtime": 1798546572.7192001,
+    "seen": 1798546629.844256,
+    "ast_hash": "f66c724902d996ac3303ceae31c1d879",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/components/ClinicalSparklineWithSensor.kt": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "app-wear/src/test/java/com/example/opengluco/wear/ui/settings/WearSettingsAndDashboardContractTest.kt": {
-    "mtime": 1798403907.925777,
-    "seen": 1798404026.7320044,
-    "ast_hash": "16acecb8d7d72385c2ebfa177d84fe9a",
+    "mtime": 1798546572.7653115,
+    "seen": 1798546629.844256,
+    "ast_hash": "f4cca01fd2887238777298f9451fc6aa",
     "semantic_hash": ""
   },
   "build.gradle.kts": {
@@ -1131,6 +1131,12 @@
     "mtime": 1798539808.5019567,
     "seen": 1798541409.2810838,
     "ast_hash": "69d7470e26aedb9cd05cc94ce68cc34e",
+    "semantic_hash": ""
+  },
+  "app-wear/src/main/java/com/example/opengluco/wear/service/WearSurfaceUpdater.kt": {
+    "mtime": 1798546535.7508605,
+    "seen": 1798546629.844256,
+    "ast_hash": "e8e2b285df8374f5e81e47fddabb79ba",
     "semantic_hash": ""
   }
 }

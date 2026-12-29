@@ -52,24 +52,27 @@
         <service
             android:name=".complication.GlucoseComplicationService"
             android:exported="true"
+            android:icon="@drawable/ic_complication_glucose"
             android:label="Glucosa OpenGluco"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
-                <action android:name="androidx.wear.watchface.complications.datasource.BIND_COMPLICATION_DATA_SOURCE" />
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
             </intent-filter>
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
-                android:value="SHORT_TEXT,RANGED_VALUE" />
+                android:value="SHORT_TEXT,RANGED_VALUE,LONG_TEXT" />
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="180" />
+                android:value="300" />
         </service>
 
         <!-- Servicio de Mosaicos / Tiles (Acceso rápido deslizando la pantalla) -->
         <service
             android:name=".tile.GlucoseTileService"
             android:exported="true"
-            android:label="Glucosa"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Glucosa OpenGluco"
+            android:description="@string/tile_description"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
