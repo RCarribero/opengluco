@@ -185,10 +185,6 @@ fun getClinicalStatusColor(valueInMgDl: Double, low: Int = 70, high: Int = 180, 
     }
 }
 
-fun getGlucoseStatusColor(valueInMgDl: Double, low: Int = 70, high: Int = 180, isDark: Boolean = true): Color {
-    return getClinicalStatusColor(valueInMgDl, low, high, isDark)
-}
-
 fun getGlucoseValueColor(
     valueInMgDl: Double,
     low: Int = 70,

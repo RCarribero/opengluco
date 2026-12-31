@@ -2378,63 +2378,6 @@ private fun SettingsDivider() {
     )
 }
 
-@Composable
-fun DailyStatItem(
-    title: String,
-    value: String,
-    unit: String,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val colors = ClinicalTheme.colors
-    val responsive = ClinicalTheme.responsive
-    val isNarrow = responsive.isNarrowPhone
-
-    val titleSp = responsive.clampedSp(if (isNarrow) 9.5f else 11f, maxScale = 1.25f)
-    val valueSp = responsive.clampedSp(if (isNarrow) 13.5f else 16f, maxScale = 1.25f)
-    val unitSp = responsive.clampedSp(if (isNarrow) 8.5f else 10f, maxScale = 1.25f)
-
-    Box(
-        modifier = modifier
-            .padding(horizontal = if (isNarrow) 1.5.dp else 3.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surfaceOrb)
-            .border(1.dp, colors.surfaceBorder, RoundedCornerShape(12.dp))
-            .padding(vertical = if (isNarrow) 8.dp else 10.dp, horizontal = if (isNarrow) 4.dp else 6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = title,
-                fontSize = titleSp,
-                fontWeight = FontWeight.Medium,
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center,
-                maxLines = 1
-            )
-            Spacer(modifier = Modifier.height(if (isNarrow) 2.dp else 4.dp))
-            Text(
-                text = value,
-                fontSize = valueSp,
-                fontWeight = FontWeight.Bold,
-                color = accentColor,
-                textAlign = TextAlign.Center,
-                maxLines = 1
-            )
-            Text(
-                text = unit,
-                fontSize = unitSp,
-                color = colors.textMuted,
-                textAlign = TextAlign.Center,
-                maxLines = 1
-            )
-        }
-    }
-}
-
 private fun formatChartTime(raw: String?): String {
     if (raw.isNullOrBlank()) return "--:--"
     val epoch = com.example.opengluco.core.model.FastDateParser.parseEpoch(raw)

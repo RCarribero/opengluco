@@ -1,8 +1,8 @@
 {
   "app-auto/build.gradle.kts": {
-    "mtime": 1798554583.7293775,
-    "seen": 1798554716.122837,
-    "ast_hash": "3578d847136e60b65a5c9c4ff18346fd",
+    "mtime": 1798745745.4316282,
+    "seen": 1798745884.1076825,
+    "ast_hash": "f06c1300ee5c059c9b11f33a6be49425",
     "semantic_hash": ""
   },
   "app-auto/src/main/java/com/example/opengluco/auto/GlucoseCarAppService.kt": {
@@ -54,15 +54,15 @@
     "semantic_hash": ""
   },
   "app-mobile/build.gradle.kts": {
-    "mtime": 1798554583.6952324,
-    "seen": 1798554716.122837,
-    "ast_hash": "899e6b268c13268ba266feadffae4c3a",
+    "mtime": 1798745745.3895614,
+    "seen": 1798745884.1076825,
+    "ast_hash": "e65cbd71a8777822005c2815d11b3bf4",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/MainActivity.kt": {
-    "mtime": 1798402991.092953,
-    "seen": 1798403162.002679,
-    "ast_hash": "491a938d771a55e3009e7a6ccf1d5d6e",
+    "mtime": 1798745698.9664586,
+    "seen": 1798745884.1076825,
+    "ast_hash": "a5b0994160d4c5f8529816978bc60f51",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/notification/AlarmDismissReceiver.kt": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/dashboard/MobileDashboardScreen.kt": {
-    "mtime": 1798549765.5674791,
-    "seen": 1798549834.4129095,
-    "ast_hash": "46fa4ab3802bd012fc978781ce89ac71",
+    "mtime": 1798745355.249333,
+    "seen": 1798745476.9893174,
+    "ast_hash": "b96755072a770afe9354ca41b76c3b8f",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/dashboard/components/ConfigurationDiagnosticsDialog.kt": {
@@ -117,12 +117,6 @@
     "mtime": 1798549557.503281,
     "seen": 1798549834.4129095,
     "ast_hash": "181a37cbe01677de7ca0922bdbdc3ac9",
-    "semantic_hash": ""
-  },
-  "app-mobile/src/main/java/com/example/opengluco/mobile/ui/dashboard/components/MobileDualFloatingOrbs.kt": {
-    "mtime": 1798395413.3622396,
-    "seen": 1798402033.16183,
-    "ast_hash": "9c789736f5169579acd76a2f04126f5e",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/dashboard/components/MobileStatDetailModal.kt": {
@@ -150,9 +144,9 @@
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/qr/QrScannerScreen.kt": {
-    "mtime": 1798549408.350238,
-    "seen": 1798549834.4129095,
-    "ast_hash": "6a1e1d1a06f9fbf8f1dc58ccd0e33c9f",
+    "mtime": 1798745698.9849484,
+    "seen": 1798745884.1076825,
+    "ast_hash": "03bbecd0943e8e48b878858ba33d6eb8",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/settings/AlarmConfigSection.kt": {
@@ -162,9 +156,9 @@
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/theme/Color.kt": {
-    "mtime": 1798403821.2309084,
-    "seen": 1798404026.7320044,
-    "ast_hash": "33dc20ea9f1638807567caad03caf9e2",
+    "mtime": 1798745355.27405,
+    "seen": 1798745476.9893174,
+    "ast_hash": "57b6c755b69b8368ad227598fd24bf08",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/theme/Theme.kt": {
@@ -186,9 +180,9 @@
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/widget/GlucoseWidgetUpdater.kt": {
-    "mtime": 1798395413.3701322,
-    "seen": 1798402033.1623287,
-    "ast_hash": "81077ebd958f5f08285c67d9d68b5e54",
+    "mtime": 1798745355.2614763,
+    "seen": 1798745476.9893174,
+    "ast_hash": "62cb538c54c4317841dc9da8d527b939",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/widget/WidgetChartRenderer.kt": {
@@ -204,15 +198,15 @@
     "semantic_hash": ""
   },
   "app-wear/build.gradle.kts": {
-    "mtime": 1798554583.7129085,
-    "seen": 1798554716.122837,
-    "ast_hash": "26bd74eb6ad53896e3ada7266e3194fa",
+    "mtime": 1798745745.4126055,
+    "seen": 1798745884.1076825,
+    "ast_hash": "a5d4f8691b96f76dd44db5da5e44198a",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/MainActivity.kt": {
-    "mtime": 1798546572.7440462,
-    "seen": 1798546629.844256,
-    "ast_hash": "51c98fa79cb00d2977d27f8882acebdf",
+    "mtime": 1798745355.3115392,
+    "seen": 1798745476.9893174,
+    "ast_hash": "ca2801e5190c40df9ae0e8131c7f3828",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/complication/GlucoseComplicationService.kt": {
@@ -222,9 +216,9 @@
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/notification/WearAlarmNotificationHelper.kt": {
-    "mtime": 1798395413.388187,
-    "seen": 1798402033.1623287,
-    "ast_hash": "8b91ea4a4effada17e9bfde925eae161",
+    "mtime": 1798745355.2970884,
+    "seen": 1798745476.9893174,
+    "ast_hash": "2edcb839be6f13fdf8c977d9150c3b5b",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/service/WearAuthMessageListenerService.kt": {
@@ -276,9 +270,9 @@
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/WearDashboardViewModel.kt": {
-    "mtime": 1798546572.7192001,
-    "seen": 1798546629.844256,
-    "ast_hash": "f66c724902d996ac3303ceae31c1d879",
+    "mtime": 1798745355.325876,
+    "seen": 1798745476.9893174,
+    "ast_hash": "43e4b3a6a597f97b661abefc80f561b4",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/components/ClinicalSparklineWithSensor.kt": {
@@ -287,34 +281,10 @@
     "ast_hash": "aa44bc2d10d640208d8293b0a3adbcea",
     "semantic_hash": ""
   },
-  "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/components/DualFloatingOrbs.kt": {
-    "mtime": 1798395413.3927095,
-    "seen": 1798402033.1623287,
-    "ast_hash": "2b9388dce5250db8934f1f1c3348f221",
-    "semantic_hash": ""
-  },
   "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/components/PatientSelectorChip.kt": {
     "mtime": 1798401895.5017502,
     "seen": 1798402033.1623287,
     "ast_hash": "bfe203319ce2ec3ec573ec33a13a6c4a",
-    "semantic_hash": ""
-  },
-  "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/components/WearGlucoseGauge.kt": {
-    "mtime": 1798395413.3927095,
-    "seen": 1798402033.1623287,
-    "ast_hash": "c61afbb4a0a443b93e76d4f2c7ef14b7",
-    "semantic_hash": ""
-  },
-  "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/components/WearSensorChip.kt": {
-    "mtime": 1798552383.9065802,
-    "seen": 1798552470.5310764,
-    "ast_hash": "b65e6fdeae170d6477d8389e232bd28b",
-    "semantic_hash": ""
-  },
-  "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/components/WearSparklineChart.kt": {
-    "mtime": 1798395413.3937142,
-    "seen": 1798402033.1623287,
-    "ast_hash": "9f2bcf4a706e8e75421d7055ecdb603d",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/ui/dashboard/components/WearStatDetailModal.kt": {
@@ -390,9 +360,9 @@
     "semantic_hash": ""
   },
   "core/data/src/main/java/com/example/opengluco/core/data/AlarmRepository.kt": {
-    "mtime": 1798395413.4071252,
-    "seen": 1798402033.1623287,
-    "ast_hash": "5c5325cd97b9711edfe7019bae98a111",
+    "mtime": 1798745355.3837798,
+    "seen": 1798745476.9893174,
+    "ast_hash": "1017558cde9ab7fa67660517187cba51",
     "semantic_hash": ""
   },
   "core/data/src/main/java/com/example/opengluco/core/data/ClinicalReportsCalculator.kt": {
@@ -426,9 +396,9 @@
     "semantic_hash": ""
   },
   "core/data/src/main/java/com/example/opengluco/core/data/UserPreferencesRepository.kt": {
-    "mtime": 1798540731.7163732,
-    "seen": 1798541409.2810838,
-    "ast_hash": "82facabf0991be3c48360170923c5817",
+    "mtime": 1798745355.3704486,
+    "seen": 1798745476.9893174,
+    "ast_hash": "199c1d2f31cc806142e755317a68cf77",
     "semantic_hash": ""
   },
   "core/data/src/test/java/com/example/opengluco/core/data/AlarmEvaluatorTest.kt": {
@@ -504,15 +474,15 @@
     "semantic_hash": ""
   },
   "core/model/src/main/java/com/example/opengluco/core/model/CgmCurveSmoother.kt": {
-    "mtime": 1798543120.4581957,
-    "seen": 1798543161.664504,
-    "ast_hash": "fb3834e3185e10eeadda99e7fc23db2a",
+    "mtime": 1798745355.3431528,
+    "seen": 1798745476.9893174,
+    "ast_hash": "cb2eb226d117ca5df5fbd889e2242c16",
     "semantic_hash": ""
   },
   "core/model/src/main/java/com/example/opengluco/core/model/ClinicalReportModels.kt": {
-    "mtime": 1798544642.7839375,
-    "seen": 1798544686.7634256,
-    "ast_hash": "377fcd3fc2a9d6b78bd5e4d15387fdf9",
+    "mtime": 1798745355.3584545,
+    "seen": 1798745476.9893174,
+    "ast_hash": "24af552113a45f82d6dc2b245cdef3df",
     "semantic_hash": ""
   },
   "core/model/src/main/java/com/example/opengluco/core/model/GlucoseAlarmModels.kt": {
@@ -623,24 +593,6 @@
     "ast_hash": "0cd9f7b110f6157dc78facb825d01f3f",
     "semantic_hash": ""
   },
-  ".agents/rules/clinical_design.md": {
-    "mtime": 1798543120.5408347,
-    "seen": 1798543161.664504,
-    "ast_hash": "9f5608f49924aad293de62723622aa78",
-    "semantic_hash": ""
-  },
-  ".agents/rules/graphify.md": {
-    "mtime": 1798539808.4869428,
-    "seen": 1798541409.2810838,
-    "ast_hash": "2576b17825b28fd25682772275abf718",
-    "semantic_hash": ""
-  },
-  ".agents/rules/no_emojis.md": {
-    "mtime": 1798395413.3346176,
-    "seen": 1798402033.1623287,
-    "ast_hash": "3192201aa4b66c74a24a41d7a06c7424",
-    "semantic_hash": ""
-  },
   ".agents/workflows/graphify.md": {
     "mtime": 1798395413.3356233,
     "seen": 1798402033.1623287,
@@ -684,9 +636,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1798543120.5283203,
-    "seen": 1798543161.664504,
-    "ast_hash": "0f71aee35019701b8f0b96c5f605750e",
+    "mtime": 1798744757.326799,
+    "seen": 1798745476.9903197,
+    "ast_hash": "01def60fcc64008c196885c0b9fe4036",
     "semantic_hash": ""
   },
   "CODE_OF_CONDUCT.md": {
@@ -912,9 +864,9 @@
     "semantic_hash": ""
   },
   ".agents/rules/release_workflow.md": {
-    "mtime": 1798539808.4594185,
-    "seen": 1798541409.2810838,
-    "ast_hash": "066c3e7c24c4f816788e71000fbe1347",
+    "mtime": 1798744757.3983777,
+    "seen": 1798745476.9903197,
+    "ast_hash": "f06d7bef76e1812a1067b2e915898fbf",
     "semantic_hash": ""
   },
   "landing/app.js": {
@@ -990,9 +942,9 @@
     "semantic_hash": ""
   },
   "app-mobile/src/test/java/com/example/opengluco/mobile/DataCoherenceAndThemeTest.kt": {
-    "mtime": 1798554583.7454073,
-    "seen": 1798554716.122837,
-    "ast_hash": "b5f429f077a2dd871a1a17c34c2cacea",
+    "mtime": 1798745699.0042832,
+    "seen": 1798745884.1076825,
+    "ast_hash": "0285a5197590694c88af43d7604d6f63",
     "semantic_hash": ""
   },
   "app-mobile/src/main/res/raw/alarm_discrete.wav": {
@@ -1038,9 +990,9 @@
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/dashboard/components/DataQualityStatusCard.kt": {
-    "mtime": 1798549557.539974,
-    "seen": 1798549834.4129095,
-    "ast_hash": "13305368aa6d322aad20f115faebc047",
+    "mtime": 1798745355.2247946,
+    "seen": 1798745476.9893174,
+    "ast_hash": "ca7b5be1b586680808ba4109076b6a21",
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/dashboard/components/GlucoseEventNotes.kt": {
@@ -1116,9 +1068,9 @@
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/updater/WearApkInstaller.kt": {
-    "mtime": 1798554535.4371648,
-    "seen": 1798554716.122837,
-    "ast_hash": "b7cad9d1a84896b70ff9b443129f6571",
+    "mtime": 1798745355.2860565,
+    "seen": 1798745476.9893174,
+    "ast_hash": "24ae9002b66d6657069b8ce5df3e416c",
     "semantic_hash": ""
   },
   "app-wear/src/main/java/com/example/opengluco/wear/updater/WearUpdatePromptActivity.kt": {
@@ -1140,15 +1092,39 @@
     "semantic_hash": ""
   },
   "app-mobile/src/main/java/com/example/opengluco/mobile/ui/components/ResponsiveClinicalComponents.kt": {
-    "mtime": 1798549323.5752418,
-    "seen": 1798549834.4129095,
-    "ast_hash": "36742aab10d258136d584238afbe1bbd",
+    "mtime": 1798745355.2369215,
+    "seen": 1798745476.9893174,
+    "ast_hash": "a0dd116ce1406bc4ff35965ced730266",
     "semantic_hash": ""
   },
   "app-mobile/src/test/java/com/example/opengluco/mobile/ResponsiveLayoutTest.kt": {
     "mtime": 1798549686.8385947,
     "seen": 1798549834.4129095,
     "ast_hash": "f0732c7ae5b6c73ed3ea1259e1922669",
+    "semantic_hash": ""
+  },
+  ".agents/rules/android-auto.md": {
+    "mtime": 1798744757.387716,
+    "seen": 1798745476.9903197,
+    "ast_hash": "f154e0e5fbd4a0380dc81e5dbb16d87e",
+    "semantic_hash": ""
+  },
+  ".agents/rules/core-clinical.md": {
+    "mtime": 1798744757.3396409,
+    "seen": 1798745476.9903197,
+    "ast_hash": "1e3fb95ed1b62a5fda349faf58e6d5a8",
+    "semantic_hash": ""
+  },
+  ".agents/rules/mobile-ui.md": {
+    "mtime": 1798744757.363228,
+    "seen": 1798745476.9903197,
+    "ast_hash": "7de8b726c90108d1964ca002ef9a4cef",
+    "semantic_hash": ""
+  },
+  ".agents/rules/wear-os.md": {
+    "mtime": 1798744757.3763542,
+    "seen": 1798745476.9903197,
+    "ast_hash": "bdd362bd99887b1efacdf185f042a825",
     "semantic_hash": ""
   }
 }

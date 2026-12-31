@@ -38,8 +38,8 @@ android {
         applicationId = "com.example.opengluco"
         minSdk = 29
         targetSdk = 34
-        versionCode = 34
-        versionName = "1.5.1"
+        versionCode = 35
+        versionName = "1.5.2"
         vectorDrawables {
             useSupportLibrary = true
         }

@@ -82,6 +82,7 @@ fun QrScannerScreen(
     userEmail: String,
     userToken: String,
     userId: String,
+    userRegion: String = "eu",
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -289,7 +290,14 @@ fun QrScannerScreen(
                         onPrimaryClick = {
                             val payload = scannedPayload
                             if (payload != null) {
-                                transferSessionToDevice(context, payload, userEmail, userToken, userId) { ok ->
+                                MobilePairingHelper.transferSessionToDevice(
+                                    context = context,
+                                    payload = payload,
+                                    email = userEmail,
+                                    token = userToken,
+                                    userId = userId,
+                                    region = userRegion
+                                ) { ok ->
                                     if (ok) {
                                         syncSuccess = true
                                     } else {
@@ -380,17 +388,6 @@ fun QrScannerScreen(
             }
         }
     }
-}
-
-private fun transferSessionToDevice(
-    context: android.content.Context,
-    payload: QrPairingPayload,
-    email: String,
-    token: String,
-    userId: String,
-    onResult: (Boolean) -> Unit
-) {
-    MobilePairingHelper.transferSessionToDevice(context, payload, email, token, userId, onResult = onResult)
 }
 
 @Composable

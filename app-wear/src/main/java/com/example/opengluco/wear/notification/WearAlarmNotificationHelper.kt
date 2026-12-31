@@ -149,35 +149,6 @@ object WearAlarmNotificationHelper {
         manager.notify(notificationId, notification)
     }
 
-    /**
-     * Retrocompatibilidad: dispara alarma de hipoglucemia urgente con el sistema legacy.
-     */
-    fun triggerUrgentLowAlarm(context: Context, glucoseVal: Double, trendArrow: String = "") {
-        triggerHapticAlarm(context, AlarmSeverity.URGENT)
-
-        val intent = Intent(context, MainActivity::class.java)
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val arrowText = if (trendArrow.isNotBlank()) " $trendArrow" else ""
-        val notification = NotificationCompat.Builder(context, CHANNEL_URGENT)
-            .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle("HIPOGLUCEMIA URGENTE")
-            .setContentText("Glucosa en ${glucoseVal.toInt()}$arrowText mg/dL. Actua de inmediato.")
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .build()
-
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID_ALARM, notification)
-    }
-
     fun dismissAlarm(context: Context, alarmId: String) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notificationId = alarmId.hashCode().let { if (it == 0) NOTIFICATION_ID_ALARM else it }

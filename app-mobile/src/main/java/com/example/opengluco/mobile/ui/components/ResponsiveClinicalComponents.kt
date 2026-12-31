@@ -1,45 +1,30 @@
 package com.example.opengluco.mobile.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -47,8 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.opengluco.mobile.ui.theme.ClinicalTheme
 
 /**
@@ -282,110 +265,6 @@ fun ClinicalKeyValueRow(
                 color = valueColor,
                 textAlign = TextAlign.End
             )
-        }
-    }
-}
-
-/**
- * Contenedor unificado de Bottom Sheet con ancho maximo en tablets/apaisado, altura relativa
- * a la pantalla (88%) y sombreado clinico radial superior.
- */
-@Composable
-fun ClinicalBottomSheetDialog(
-    onDismissRequest: () -> Unit,
-    accentColor: Color = ClinicalTheme.colors.mint,
-    dismissEnabled: Boolean = true,
-    useImePadding: Boolean = false,
-    scrollable: Boolean = true,
-    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-    verticalSpacing: Dp = 14.dp,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val colors = ClinicalTheme.colors
-    val responsive = ClinicalTheme.responsive
-    val dismissInteraction = remember { MutableInteractionSource() }
-    val sheetInteraction = remember { MutableInteractionSource() }
-
-    Dialog(
-        onDismissRequest = { if (dismissEnabled) onDismissRequest() },
-        properties = DialogProperties(
-            dismissOnBackPress = dismissEnabled,
-            dismissOnClickOutside = dismissEnabled,
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        val backdropModifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = if (colors.isDark) 0.74f else 0.44f))
-            .clickable(
-                interactionSource = dismissInteraction,
-                indication = null,
-                onClick = { if (dismissEnabled) onDismissRequest() }
-            )
-            .let { if (useImePadding) it.imePadding() else it }
-
-        Box(
-            modifier = backdropModifier,
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = responsive.dialogMaxWidth)
-                    .fillMaxWidth()
-                    .heightIn(max = responsive.sheetMaxHeight)
-                    .clickable(
-                        interactionSource = sheetInteraction,
-                        indication = null,
-                        onClick = {}
-                    ),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = colors.background,
-                border = BorderStroke(1.dp, colors.hairlineDivider)
-            ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp)
-                    ) {
-                        val centerAlpha = if (colors.isDark) 0.21f else 0.13f
-                        val midAlpha = if (colors.isDark) 0.06f else 0.04f
-                        val brush = Brush.radialGradient(
-                            colorStops = arrayOf(
-                                0.0f to accentColor.copy(alpha = centerAlpha),
-                                0.50f to accentColor.copy(alpha = midAlpha),
-                                1.0f to Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.5f, 0f),
-                            radius = size.width * 0.85f
-                        )
-                        drawRect(brush = brush)
-                    }
-
-                    val columnModifier = Modifier
-                        .fillMaxWidth()
-                        .let { if (scrollable) it.verticalScroll(rememberScrollState()) else it }
-                        .navigationBarsPadding()
-                        .padding(horizontal = responsive.horizontalPadding + 4.dp, vertical = 12.dp)
-
-                    Column(
-                        modifier = columnModifier,
-                        horizontalAlignment = horizontalAlignment,
-                        verticalArrangement = Arrangement.spacedBy(verticalSpacing)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .width(36.dp)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(colors.hairlineDivider)
-                        )
-                        content()
-                    }
-                }
-            }
         }
     }
 }

@@ -21,13 +21,7 @@ data class TirBucket(
     val count: Int,
     val percentage: Double,
     val durationMinutes: Int
-) {
-    fun getFormattedDuration(): String {
-        val hours = durationMinutes / 60
-        val mins = durationMinutes % 60
-        return if (hours > 0) "${hours}h ${mins}min" else "${mins}min"
-    }
-}
+)
 
 data class TimeInRangeReport(
     val periodDays: Int,

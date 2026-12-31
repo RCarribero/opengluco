@@ -1,7 +1,5 @@
 package com.example.opengluco.core.model
 
-import kotlin.math.abs
-
 /**
  * Filtro clínico de procesamiento de señales para curvas de glucosa continua (CGM).
  * Elimina el ruido de micro-muestreo ("dientes de sierra") y suaviza la curva
@@ -12,10 +10,6 @@ object CgmCurveSmoother {
     /** Ventana de agregacion visual por defecto para las graficas CGM (10 minutos). */
     const val DEFAULT_CHART_WINDOW_MS: Long = 10 * 60 * 1000L
 
-    /**
-     * Consolida y deduplica lecturas temporales para evitar cúmulos de mediciones
-     * en intervalos menores a [minBucketMs] (por defecto 3 minutos).
-     */
     private fun ensureSortedValid(readings: List<GlucoseMeasurement>): List<GlucoseMeasurement> {
         if (readings.isEmpty()) return emptyList()
         var isSortedAndValid = true
@@ -43,57 +37,6 @@ object CgmCurveSmoother {
         }
         valid.sortBy { it.getEpochMillis() }
         return valid
-    }
-
-    /**
-     * Consolida y deduplica lecturas temporales para evitar cúmulos de mediciones
-     * en intervalos menores a [minBucketMs] (por defecto 3 minutos).
-     */
-    fun consolidateTemporalBuckets(
-        readings: List<GlucoseMeasurement>,
-        minBucketMs: Long = 3 * 60 * 1000L
-    ): List<GlucoseMeasurement> {
-        val valid = ensureSortedValid(readings)
-        if (valid.size <= 2) return valid
-
-        val consolidated = ArrayList<GlucoseMeasurement>(valid.size)
-        var currentBucket = ArrayList<GlucoseMeasurement>(4)
-        var bucketStartEpoch = valid.first().getEpochMillis()
-
-        for (m in valid) {
-            val epoch = m.getEpochMillis()
-            if (epoch - bucketStartEpoch < minBucketMs) {
-                currentBucket.add(m)
-            } else {
-                if (currentBucket.isNotEmpty()) {
-                    consolidated.add(consolidateBucket(currentBucket))
-                }
-                currentBucket = ArrayList<GlucoseMeasurement>(4).apply { add(m) }
-                bucketStartEpoch = epoch
-            }
-        }
-
-        if (currentBucket.isNotEmpty()) {
-            consolidated.add(consolidateBucket(currentBucket))
-        }
-
-        return consolidated
-    }
-
-    private fun consolidateBucket(bucket: List<GlucoseMeasurement>): GlucoseMeasurement {
-        if (bucket.size == 1) return bucket.first()
-        val latest = bucket.last()
-        var sum = 0.0
-        for (i in bucket.indices) {
-            sum += bucket[i].numericValue
-        }
-        val avgValue = sum / bucket.size
-        return latest.copy(
-            valueInMgPerDl = avgValue,
-            value = avgValue
-        ).apply {
-            setCachedTime(latest.getEpochMillis(), latest.getDisplayTime())
-        }
     }
 
     /**
@@ -232,38 +175,6 @@ object CgmCurveSmoother {
         }
 
         return result
-    }
-
-    /**
-     * Aplica un suavizado Gaussiano fisiológico de 3 puntos:
-     * y_i = 0.20 * y_{i-1} + 0.60 * y_i + 0.20 * y_{i+1}
-     * Preserva intacta la última medición en vivo para coincidir exactamente con el valor instantáneo.
-     */
-    fun smoothMeasurements(readings: List<GlucoseMeasurement>): List<GlucoseMeasurement> {
-        if (readings.size < 3) return readings
-
-        val smoothed = ArrayList<GlucoseMeasurement>(readings.size)
-        smoothed.add(readings.first())
-
-        for (i in 1 until readings.size - 1) {
-            val prev = readings[i - 1].numericValue
-            val curr = readings[i].numericValue
-            val next = readings[i + 1].numericValue
-
-            // Filtro de media ponderada Gaussiana fisiológica
-            val filteredVal = (0.20 * prev) + (0.60 * curr) + (0.20 * next)
-
-            smoothed.add(
-                readings[i].copy(
-                    valueInMgPerDl = filteredVal,
-                    value = filteredVal
-                )
-            )
-        }
-
-        // La última medición se preserva intacta para coincidir con la lectura instantánea
-        smoothed.add(readings.last())
-        return smoothed
     }
 
     /**

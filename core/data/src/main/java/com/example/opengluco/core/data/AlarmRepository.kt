@@ -142,9 +142,6 @@ class AlarmRepository(private val context: Context) {
 
     fun getAllAlarms(): List<GlucoseAlarm> = _alarmsFlow.value
 
-    fun getAlarmsByType(type: AlarmType): List<GlucoseAlarm> =
-        _alarmsFlow.value.filter { it.type == type }
-
     // --- Cooldown Management ---
 
     fun getLastFiredTimestamps(): Map<String, Long> = _lastFiredTimestamps.value
@@ -154,18 +151,6 @@ class AlarmRepository(private val context: Context) {
         cooldowns[alarmId] = System.currentTimeMillis()
         saveCooldowns(cooldowns)
         _lastFiredTimestamps.value = cooldowns
-    }
-
-    suspend fun clearCooldownForAlarm(alarmId: String) = withContext(Dispatchers.IO) {
-        val cooldowns = _lastFiredTimestamps.value.toMutableMap()
-        cooldowns.remove(alarmId)
-        saveCooldowns(cooldowns)
-        _lastFiredTimestamps.value = cooldowns
-    }
-
-    suspend fun clearAllCooldowns() = withContext(Dispatchers.IO) {
-        saveCooldowns(emptyMap())
-        _lastFiredTimestamps.value = emptyMap()
     }
 
     fun getDefaultAlarms(): List<GlucoseAlarm> {

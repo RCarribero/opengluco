@@ -238,12 +238,6 @@ class WearDashboardViewModel(
         }
     }
 
-    private fun loadDashboardData(isRefreshing: Boolean = false) {
-        viewModelScope.launch {
-            loadDashboardDataInternal(isRefreshing)
-        }
-    }
-
     private suspend fun loadDashboardDataInternal(isRefreshing: Boolean = false) {
         if (!isRefreshing && _uiState.value !is WearDashboardUiState.Success) {
             _uiState.value = WearDashboardUiState.Loading

@@ -17,7 +17,6 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.example.opengluco.core.data.OpenGlucoRepository
 import com.example.opengluco.core.data.UserPreferencesRepository
 import com.example.opengluco.wear.notification.WearAlarmNotificationHelper
-import com.example.opengluco.wear.service.WearBluetoothRfcommService
 import com.example.opengluco.wear.service.WearSurfaceUpdater
 import com.example.opengluco.wear.ui.auth.WearLoginScreen
 import com.example.opengluco.wear.ui.auth.WearLoginViewModel
@@ -26,7 +25,6 @@ import com.example.opengluco.wear.ui.dashboard.WearDashboardScreen
 import com.example.opengluco.wear.ui.dashboard.WearDashboardViewModel
 import com.example.opengluco.wear.ui.settings.WearSettingsScreen
 import com.example.opengluco.wear.ui.theme.LibreWearTheme
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -93,16 +91,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             } catch (_: Exception) {}
-        }
-    }
-
-    private fun checkAndStartRfcommService() {
-        lifecycleScope.launch {
-            val userPrefs = UserPreferencesRepository(applicationContext)
-            val settings = userPrefs.userSettingsFlow.first()
-            if (settings.token.isNotBlank() && settings.userId.isNotBlank()) {
-                WearBluetoothRfcommService.start(applicationContext)
-            }
         }
     }
 }

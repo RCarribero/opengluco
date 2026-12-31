@@ -285,16 +285,4 @@ object GlucoseWidgetUpdater {
 
         return views
     }
-
-    private fun formatTime24h(timestamp: String?): String {
-        if (timestamp.isNullOrBlank()) return "--:--"
-        return try {
-            val inputFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
-            val date = inputFormat.parse(timestamp.take(19)) ?: Date()
-            val outputFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-            outputFormat.format(date)
-        } catch (_: Exception) {
-            timestamp.takeLast(5)
-        }
-    }
 }

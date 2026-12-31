@@ -160,6 +160,7 @@ fun MobileAppNavigation(
                 userEmail = settings?.email.orEmpty(),
                 userToken = settings?.token.orEmpty(),
                 userId = settings?.userId.orEmpty(),
+                userRegion = settings?.region?.name ?: "eu",
                 onNavigateBack = { navController.popBackStack() }
             )
         }

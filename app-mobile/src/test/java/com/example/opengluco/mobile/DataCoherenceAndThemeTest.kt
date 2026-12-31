@@ -221,6 +221,22 @@ class DataCoherenceAndThemeTest {
         val qrScannerContent = qrScannerFile.readText()
         assertFalse("QrScannerScreen must not contain 'pulsa el tick'", qrScannerContent.contains("pulsa el tick"))
         assertTrue("QrScannerScreen must use professional 'Autorizar' button", qrScannerContent.contains("\"Autorizar\""))
+        assertTrue("QrScannerScreen must accept userRegion parameter", qrScannerContent.contains("userRegion: String"))
+        assertTrue(
+            "QrScannerScreen must forward region directly to MobilePairingHelper.transferSessionToDevice",
+            qrScannerContent.contains("MobilePairingHelper.transferSessionToDevice(") &&
+                qrScannerContent.contains("region = userRegion")
+        )
+        assertFalse(
+            "QrScannerScreen must not keep redundant wrapper private fun transferSessionToDevice",
+            qrScannerContent.contains("private fun transferSessionToDevice(")
+        )
+
+        val mainActivityContent = File("src/main/java/com/example/opengluco/mobile/MainActivity.kt").readText()
+        assertTrue(
+            "MainActivity must pass userRegion from UserSettings into QrScannerScreen",
+            mainActivityContent.contains("userRegion = settings?.region?.name")
+        )
 
         val legalFile = File("src/main/java/com/example/opengluco/mobile/ui/dashboard/components/LegalComplianceComponents.kt")
         val legalContent = legalFile.readText()

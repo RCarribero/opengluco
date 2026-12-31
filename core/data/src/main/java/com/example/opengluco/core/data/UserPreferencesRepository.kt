@@ -345,13 +345,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun saveTrustedPhoneMac(macAddress: String) {
-        if (macAddress.isBlank()) return
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.TRUSTED_PHONE_MAC] = KeystoreCryptoHelper.encrypt(macAddress.trim().uppercase())
-        }
-    }
-
     suspend fun getTrustedPhoneMac(): String? = withContext(Dispatchers.IO) {
         val prefs = context.dataStore.data.first()
         val raw = prefs[PreferencesKeys.TRUSTED_PHONE_MAC]
@@ -486,12 +479,6 @@ class UserPreferencesRepository(private val context: Context) {
         val ep = m.getEpochMillis()
         if (ep > 0L) return ep
         return parseTimestamp(m.timestamp) ?: parseTimestamp(m.factoryTimestamp)
-    }
-
-    private fun getMeasurementKey(m: GlucoseMeasurement): String {
-        return m.timestamp?.takeIf { it.isNotBlank() }
-            ?: m.factoryTimestamp?.takeIf { it.isNotBlank() }
-            ?: "${m.numericValue}_${m.trendArrow}_${m.hashCode()}"
     }
 
     suspend fun saveHistoricalReadings(readings: List<GlucoseMeasurement>, patientId: String? = null) = withContext(Dispatchers.IO) {

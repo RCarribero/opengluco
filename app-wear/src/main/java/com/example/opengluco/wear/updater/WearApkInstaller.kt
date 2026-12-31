@@ -20,7 +20,6 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.io.InputStream
 import java.security.MessageDigest
 
 @Serializable
@@ -214,35 +213,6 @@ object WearApkInstaller {
         } else {
             true
         }
-    }
-
-    fun receiveAndVerifyApk(context: Context, inputStream: InputStream): WearReceiveResult {
-        val tempFile = getIncomingTempApkFile(context)
-        if (tempFile.exists()) tempFile.delete()
-
-        var totalBytes = 0L
-        try {
-            FileOutputStream(tempFile).use { out ->
-                val buffer = ByteArray(16 * 1024)
-                while (true) {
-                    val read = inputStream.read(buffer)
-                    if (read <= 0) break
-                    totalBytes += read
-                    if (totalBytes > MAX_APK_BYTES) {
-                        out.close()
-                        tempFile.delete()
-                        return WearReceiveResult.Error("TOO_LARGE", "El archivo APK supera el limite permitido.")
-                    }
-                    out.write(buffer, 0, read)
-                }
-                out.flush()
-            }
-        } catch (e: Exception) {
-            tempFile.delete()
-            return WearReceiveResult.Error("IO_ERROR", "Error al recibir el APK: ${e.message}")
-        }
-
-        return verifyReceivedApkFile(context, tempFile)
     }
 
     /**
